@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es-CR"><head><meta charset="utf-8">
+<title>San José, mundo abierto</title>
+<meta name="claude:search" content="Juego de mundo abierto en 3D que recrea el centro de San José, Costa Rica, con calles, edificios, parques y comercios tomados de datos geográficos abiertos. Se camina, se maneja, se hacen carreras de taxi y se visitan lugares emblemáticos, con día, noche y aguaceros. Simulador urbano tipo sandbox en el navegador.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--rojo:#c8161d;--ama:#ffc81f;--tinta:#17181b;--papel:#fffaf0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#9db7c9;color:var(--papel);font:16px/1.45 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+h1,h2,.c{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.02;margin:0}
+button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;border:0;border-radius:6px;cursor:pointer;color:inherit;background:none}
+button:focus-visible{outline:3px solid var(--ama);outline-offset:2px}
+#inicio{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:linear-gradient(0deg,rgba(16,14,14,.86) 0,rgba(16,14,14,.5) 38%,transparent 68%)}
+#inicio>div{width:100%;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(40px,8vw,76px)}#inicio p{max-width:56ch;margin:10px 0 18px}
+#entrar{background:var(--rojo);color:#fff;padding:0 34px;min-height:54px;font-size:20px}#entrar:hover{background:#e0232b}
+#carga{max-width:420px}#riel{height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden}#barra{height:100%;width:0;background:var(--ama);transition:width .2s}#estado{min-height:24px;margin:8px 0 0!important;font-size:15px}
+#teclas{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-size:14px}#teclas b{color:var(--ama)}#fuente{font-size:13px;margin:14px 0 0!important;opacity:.8}
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#hud>*{position:absolute}#hud button,#mini,#palanca{pointer-events:auto}
+#lugar{left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));background:#0c5b3f;border:2px solid #fff;border-radius:6px;padding:7px 14px 8px;max-width:min(52vw,290px)}
+#calle{font-size:22px}#barrio{font-size:14px}
+#datos{right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));text-align:right;text-shadow:0 1px 4px #000a}#hora{font-size:26px}#plata{font-size:22px;color:var(--ama)}
+#mini{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(120px,19vw,196px);aspect-ratio:1;border-radius:50%;border:4px solid var(--tinta);cursor:pointer}
+#velo{right:max(20px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));text-align:right;text-shadow:0 2px 8px #000b}#vel{font-size:64px}#velo span{font-size:15px}
+#mision{left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));background:var(--ama);color:var(--tinta);border-radius:6px;padding:8px 16px;text-align:center;max-width:min(400px,36vw)}#mision1{font-size:20px}#mision2{font-size:14px}
+#aviso,#ayuda{left:50%;transform:translateX(-50%);background:rgba(23,24,27,.88);border-radius:6px;padding:9px 16px;text-align:center;max-width:min(560px,86vw);width:max-content}
+#aviso{bottom:24%;opacity:0;transition:opacity .25s}#aviso.ve{opacity:1}#ayuda{bottom:15%;font-weight:600}
+#ficha{right:max(14px,env(safe-area-inset-right));top:96px;width:min(300px,58vw);background:var(--papel);color:var(--tinta);border-radius:6px;padding:14px 16px;opacity:0;transform:translateX(24px);transition:.35s}#ficha.ve{opacity:1;transform:none}#fichaT{font-size:28px;color:var(--rojo)}#ficha p{margin:6px 0;font-size:15px}#fichaN{font-size:13px;font-weight:600}
+.tactil #teclas{display:none}.solo{display:none}.tactil .solo{display:block}
+.tactil #mini{bottom:auto;top:88px;width:104px}.tactil #velo{bottom:190px}.tactil #vel{font-size:44px}
+#palanca{left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(23,24,27,.4);border:2px solid #fff8;touch-action:none}#palanca i{position:absolute;inset:33px;border-radius:50%;background:#fffc}
+#botones{right:max(18px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:172px}.tactil #botones{display:grid;grid-template-columns:1fr 1fr;gap:10px}#botones button{background:rgba(23,24,27,.72);min-height:62px;border:2px solid #fff6;color:#fff}#botones #bUsar{background:var(--rojo)}#botones #bUsar:disabled{opacity:.35}
+#mapa{position:fixed;inset:0;background:#efe9dc;color:var(--tinta);display:flex;flex-direction:column;touch-action:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#mapa header{display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--rojo);color:#fff}#mapa h2{font-size:28px;flex:1}#mapa header button{background:#fff;color:var(--tinta);padding:0 18px}
+#marco{overflow:auto;flex:0 1 auto;touch-action:pan-x pan-y}#plano{display:block;width:max(100%,1050px);height:auto;cursor:crosshair}
+#mapa p{margin:10px 16px 6px;font-size:15px}#lugares{flex:1 1 150px;min-height:120px;overflow:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:4px 16px 16px;align-content:start;grid-auto-rows:max-content}
+#lugares button{text-align:left;background:#fff;padding:9px 12px;display:flex;flex-direction:column;font-size:16px;line-height:1.25}#lugares span{font:400 13px/1.35 Barlow,sans-serif;color:#5d564b}#lugares .visto{background:#d8eadb}#lugares button:hover{background:#ffe9a6}
+#pausa{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:rgba(16,14,14,.7)}#pausa h2{font-size:52px}#pausa button{background:var(--rojo);padding:0 30px}
+@media(max-width:700px){#mision{top:auto;bottom:210px;max-width:62vw}#calle{font-size:20px}.tactil #aviso{bottom:300px}#lugar{max-width:62vw}}
+@media(max-height:480px){#ficha{top:74px}.tactil #mini{width:88px;top:78px}#palanca{width:112px;height:112px}#marco{flex:0 1 60%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="lienzo" tabindex="0" aria-label="Vista en 3D de San José"></canvas>
+<section id="inicio"><div>
+<h1>San José, mundo abierto</h1>
+<p>El centro de la capital, de La Sabana a Escalante, con sus calles, edificios, parques y rótulos en su lugar. Camine, maneje, haga carreras de taxi y encuentre los lugares de siempre.</p>
+<div id="carga"><div id="riel"><div id="barra"></div></div></div><p id="estado" role="status">Cargando la ciudad</p>
+<button id="entrar" hidden>Salir a la calle</button>
+<div id="teclas"><span><b>WASD</b> moverse</span><span><b>Mouse</b> mirar</span><span><b>Shift</b> correr</span><span><b>E</b> subir o bajar</span><span><b>Espacio</b> saltar o freno de mano</span><span><b>M</b> mapa</span><span><b>C</b> cámara</span><span><b>H</b> bocina</span><span><b>T</b> adelantar una hora</span><span><b>L</b> lluvia</span><span><b>R</b> volver a la calle</span><span><b>P</b> pausa</span></div>
+<p id="fuente">Datos: © colaboradores de OpenStreetMap, Overture Maps Foundation, Microsoft y Google Open Buildings. Relieve: Terrain Tiles (Mapzen).</p>
+</div></section>
+<div id="hud" hidden>
+<div id="lugar"><div id="calle" class="c">San José</div><div id="barrio"></div></div>
+<div id="datos"><div id="hora" class="c"></div><div id="plata" class="c"></div></div>
+<div id="mision" hidden><div id="mision1" class="c"></div><div id="mision2"></div></div>
+<canvas id="mini" width="320" height="320" role="button" aria-label="Abrir mapa"></canvas>
+<div id="velo" hidden><div id="vel" class="c">0</div><span>km/h</span></div>
+<div id="ficha"><div id="fichaT" class="c"></div><p id="fichaF"></p><div id="fichaN"></div></div>
+<div id="aviso" role="status"></div><div id="ayuda" hidden></div>
+<div id="palanca" class="solo"><i></i></div>
+<div id="botones" class="solo"><button id="bUsar">Subir</button><button id="bFreno">Saltar</button><button id="bBocina">Bocina</button><button id="bMapa">Mapa</button></div>
+</div>
+<section id="mapa" hidden><header><h2>Mapa de San José</h2><button id="cierraMapa">Volver</button></header><div id="marco"><canvas id="plano"></canvas></div><p><b id="cuenta"></b>. Toque el mapa para marcar una ruta, o un lugar de la lista para ir directo.</p><div id="lugares"></div></section>
+<section id="pausa" hidden><h2>Pausa</h2><button id="seguir">Seguir</button></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+<script type="module" src="js/juego.js"></script>
+</body></html>

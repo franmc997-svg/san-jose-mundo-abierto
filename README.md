@@ -1,0 +1,36 @@
+# San José, mundo abierto
+
+Recreación 3D jugable del centro de San José, Costa Rica (5,4 × 2,6 km, de La Sabana a Escalante), en el navegador.
+
+## Correr
+
+    python3 -m http.server 8000
+
+Abrir <http://localhost:8000>. Requiere WebGL 2 e internet (carga three.js 0.186.1 desde jsDelivr).
+
+## Qué es real y qué es estimado
+
+| Real (datos abiertos) | Estimado o generado |
+|---|---|
+| Huella y ubicación de ~18 500 edificios | Altura de ~83 % de los edificios (sin dato de pisos) |
+| Trazado, nombre y sentido de las calles | Ancho de calle (medido contra fachadas cercanas) |
+| Parques, plazas, canchas, ríos, parqueos | Fachadas, colores y techos |
+| Relieve y montañas del horizonte | Postes y cables |
+| Semáforos y ~1 900 árboles | Resto de árboles (~7 000) y especies |
+| Nombres de ~1 650 comercios | Punto exacto del rótulo en la fachada |
+
+Teatro Nacional, Catedral, Estadio Nacional, Templo de la Música, kiosco del Parque Central, Monumento Nacional e iglesias tienen detalle modelado a mano, aproximado.
+
+## Estructura
+
+- `js/base.js` datos, relieve, materiales · `js/suelo.js` terreno, calles, cielo · `js/edificios.js` edificios, choques, rótulos
+- `js/hitos.js` lugares emblemáticos · `js/vida.js` árboles, tránsito, peatones · `js/juego.js` jugador, cámara, misiones, mapa
+- `herramientas/` descarga y preparación de datos (Python: pyarrow, shapely, numpy, scipy, pillow)
+
+## Límites conocidos
+
+Pasos elevados y puentes van a nivel del suelo. No hay interiores. El mapa termina en el borde del área descargada.
+
+## Datos y licencias
+
+© colaboradores de OpenStreetMap (ODbL), Overture Maps Foundation, Microsoft ML Buildings, Google Open Buildings. Relieve: Terrain Tiles (Mapzen / AWS Open Data).
