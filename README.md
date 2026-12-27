@@ -25,6 +25,8 @@ Asamblea Legislativa, Plaza de la Democracia y Museo Nacional (`js/democracia.js
 
 - `js/base.js` datos, relieve, materiales · `js/suelo.js` terreno, calles, cielo · `js/edificios.js` edificios, choques, rótulos
 - `js/hitos.js` lugares emblemáticos · `js/democracia.js` sector Asamblea y Plaza · `js/vida.js` árboles, tránsito, peatones · `js/juego.js` jugador, cámara, misiones, mapa
+- `js/transito.js`: tránsito simulado (distancia, prioridades, semáforos, cambio de carril, choques). No usa datos de Waze ni de terceros.
+- `js/gente.js`: personaje y peatones articulados, con conducta propia.
 - `herramientas/` descarga y preparación de datos (Python: pyarrow, shapely, numpy, scipy, pillow)
 
 ## Límites conocidos

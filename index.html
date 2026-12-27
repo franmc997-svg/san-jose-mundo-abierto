@@ -19,7 +19,7 @@ h1{font-size:clamp(40px,8vw,76px)}#inicio p{max-width:56ch;margin:10px 0 18px}
 #carga{max-width:420px}#riel{height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden}#barra{height:100%;width:0;background:var(--ama);transition:width .2s}#estado{min-height:24px;margin:8px 0 0!important;font-size:15px}
 #teclas{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-size:14px}#teclas b{color:var(--ama)}#fuente{font-size:13px;margin:14px 0 0!important;opacity:.8}
 #hud{position:fixed;inset:0;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-#hud>*{position:absolute}#hud button,#mini,#palanca{pointer-events:auto}
+#izq,#pila{display:contents}#hud>*,#lugar,#mini,#mision,#ficha,#aviso{position:absolute}#hud button,#mini,#palanca{pointer-events:auto}
 #lugar{left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));background:#0c5b3f;border:2px solid #fff;border-radius:6px;padding:7px 14px 8px;max-width:min(52vw,290px)}
 #calle{font-size:22px}#barrio{font-size:14px}
 #datos{right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));text-align:right;text-shadow:0 1px 4px #000a}#hora{font-size:26px}#plata{font-size:22px;color:var(--ama)}
@@ -30,7 +30,7 @@ h1{font-size:clamp(40px,8vw,76px)}#inicio p{max-width:56ch;margin:10px 0 18px}
 #aviso{bottom:24%;opacity:0;transition:opacity .25s}#aviso.ve{opacity:1}#ayuda{bottom:15%;font-weight:600}
 #ficha{right:max(14px,env(safe-area-inset-right));top:96px;width:min(300px,58vw);background:var(--papel);color:var(--tinta);border-radius:6px;padding:14px 16px;opacity:0;transform:translateX(24px);transition:.35s}#ficha.ve{opacity:1;transform:none}#fichaT{font-size:28px;color:var(--rojo)}#ficha p{margin:6px 0;font-size:15px}#fichaN{font-size:13px;font-weight:600}
 .tactil #teclas{display:none}.solo{display:none}.tactil .solo{display:block}
-.tactil #mini{bottom:auto;top:88px;width:104px}.tactil #velo{bottom:190px}.tactil #vel{font-size:44px}
+.tactil #velo{bottom:190px}.tactil #vel{font-size:44px}
 #palanca{left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(23,24,27,.4);border:2px solid #fff8;touch-action:none}#palanca i{position:absolute;inset:33px;border-radius:50%;background:#fffc}
 #botones{right:max(18px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:172px}.tactil #botones{display:grid;grid-template-columns:1fr 1fr;gap:10px}#botones button{background:rgba(23,24,27,.72);min-height:62px;border:2px solid #fff6;color:#fff}#botones #bUsar{background:var(--rojo)}#botones #bUsar:disabled{opacity:.35}#botones button{touch-action:none;-webkit-touch-callout:none}#bGas{display:none}.enauto #botones{width:196px}.enauto #bGas{display:block}.enauto #bFreno,.enauto #bGas{order:2;min-height:92px!important}.enauto #botones #bGas{background:#0c5b3f}.enauto #botones #bUsar,.enauto #bBocina,.enauto #bMapa{min-height:48px}.enauto #botones{grid-template-columns:repeat(6,1fr)}.enauto #bUsar,.enauto #bBocina,.enauto #bMapa{grid-column:span 2;font-size:14px}.enauto #bFreno,.enauto #bGas{grid-column:span 3}.enauto #palanca{border-radius:40px;height:92px;width:150px}.enauto #palanca i{inset:14px 45px}
 #mapa{position:fixed;inset:0;background:#efe9dc;color:var(--tinta);display:flex;flex-direction:column;touch-action:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -40,8 +40,13 @@ h1{font-size:clamp(40px,8vw,76px)}#inicio p{max-width:56ch;margin:10px 0 18px}
 #lugares button{text-align:left;background:#fff;padding:9px 12px;display:flex;flex-direction:column;font-size:16px;line-height:1.25}#lugares span{font:400 13px/1.35 Barlow,sans-serif;color:#5d564b}#lugares .visto{background:#d8eadb}#lugares button:hover{background:#ffe9a6}
 #pausa{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:rgba(16,14,14,.7)}#pausa h2{font-size:52px}#pausa button{background:var(--rojo);padding:0 30px}
 @media(max-width:700px){#mision{top:auto;bottom:210px;max-width:62vw}#calle{font-size:20px}.tactil #aviso{bottom:300px}#lugar{max-width:62vw}}
-@media(max-width:700px){.tactil #mision{top:98px;bottom:auto;left:132px;right:14px;transform:none;max-width:none;padding:6px 10px}.tactil #mision1{font-size:18px}.tactil #ficha{top:206px}.tactil #aviso{left:14px;transform:none;bottom:206px;max-width:66vw;font-size:15px}#lugar{max-width:58vw}#hora{font-size:22px}}
-@media(max-height:480px){#ficha{top:74px}.tactil #mini{width:88px;top:78px}#palanca{width:112px;height:112px}#marco{flex:0 1 60%}}
+@media(max-width:700px){.tactil #aviso{left:14px;transform:none;bottom:206px;max-width:66vw;font-size:15px}#lugar{max-width:58vw}#hora{font-size:22px}}
+@media(max-height:480px){#ficha{top:74px}#palanca{width:112px;height:112px}#marco{flex:0 1 60%}}
+.tactil #izq{display:flex;flex-direction:column;align-items:flex-start;gap:8px;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:min(62vw,300px)}.tactil :is(#lugar,#mini,#mision,#ficha,#aviso){position:static;transform:none}
+.tactil #lugar{max-width:100%;padding:4px 10px 5px;background:rgba(12,91,63,.86);border-width:1.5px}.tactil :is(#calle,#barrio){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tactil #calle{font-size:17px;line-height:1.15}.tactil #barrio{font-size:12px;line-height:1.2}.tactil #mini{width:84px;border-width:3px;opacity:.92}
+.tactil #pila{display:flex;flex-direction:column;align-items:flex-start;gap:6px;left:calc(max(12px,env(safe-area-inset-left)) + 94px);right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 54px)}.tactil #mision{padding:4px 10px 5px;text-align:left;max-width:min(100%,340px);background:rgba(255,200,31,.93)}.tactil #mision1{font-size:16px}.tactil #mision2{font-size:13px;line-height:1.25}
+.tactil #ficha{display:flex;align-items:baseline;gap:8px;width:auto;max-width:100%;padding:3px 10px 4px;opacity:0;background:rgba(255,250,240,.9)}.tactil #ficha.ve{opacity:1}.tactil #ficha:not(.ve){display:none}.tactil #fichaF{display:none}.tactil #fichaT{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tactil #fichaN{font-size:12px;white-space:nowrap}
+.tactil #aviso:not(.ve){display:none}.tactil #aviso{font-size:13px;line-height:1.3;max-width:100%;text-align:left;padding:5px 10px;background:rgba(23,24,27,.72)}.tactil #hora{font-size:20px}.tactil #plata{font-size:18px}.tactil #botones button{background:rgba(23,24,27,.46)}.tactil #botones #bUsar{background:rgba(200,22,29,.72)}.tactil.enauto #botones #bGas{background:rgba(12,91,63,.72)}.tactil #palanca{background:rgba(23,24,27,.25)}.tactil #palanca i{background:#fffa}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas id="lienzo" tabindex="0" aria-label="Vista en 3D de San José"></canvas>
@@ -54,13 +59,11 @@ h1{font-size:clamp(40px,8vw,76px)}#inicio p{max-width:56ch;margin:10px 0 18px}
 <p id="fuente">Datos: © colaboradores de OpenStreetMap, Overture Maps Foundation, Microsoft y Google Open Buildings. Relieve: Terrain Tiles (Mapzen).</p>
 </div></section>
 <div id="hud" hidden>
-<div id="lugar"><div id="calle" class="c">San José</div><div id="barrio"></div></div>
+<div id="izq"><div id="lugar"><div id="calle" class="c">San José</div><div id="barrio"></div></div><canvas id="mini" width="320" height="320" role="button" aria-label="Abrir mapa"></canvas></div>
 <div id="datos"><div id="hora" class="c"></div><div id="plata" class="c"></div></div>
-<div id="mision" hidden><div id="mision1" class="c"></div><div id="mision2"></div></div>
-<canvas id="mini" width="320" height="320" role="button" aria-label="Abrir mapa"></canvas>
+<div id="pila"><div id="mision" hidden><div id="mision1" class="c"></div><div id="mision2"></div></div><div id="ficha"><div id="fichaT" class="c"></div><p id="fichaF"></p><div id="fichaN"></div></div><div id="aviso" role="status"></div></div>
 <div id="velo" hidden><div id="vel" class="c">0</div><span>km/h</span></div>
-<div id="ficha"><div id="fichaT" class="c"></div><p id="fichaF"></p><div id="fichaN"></div></div>
-<div id="aviso" role="status"></div><div id="ayuda" hidden></div>
+<div id="ayuda" hidden></div>
 <div id="palanca" class="solo"><i></i></div>
 <div id="botones" class="solo"><button id="bUsar">Subir</button><button id="bFreno">Saltar</button><button id="bGas">Acelerar</button><button id="bBocina">Bocina</button><button id="bMapa">Mapa</button></div>
 </div>
