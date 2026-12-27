@@ -23,9 +23,9 @@ function plaza(x, z) {
 export function preparaDemocracia() {
   const p = M.huella(PLZ); if (!p || p.length !== 8 || !M.huella(ASA)) return; Q = p; F = []; const y = altura;
   for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const [x, z] = punto(i / NU, j / NV); let s = 0; for (let k = 0; k < 8; k++) s += y(x + Math.cos(k * PI / 4) * 8, z + Math.sin(k * PI / 4) * 8); F.push(Math.max(y(x, z), s / 8)); }
-  M.pisos = [{ b: [750, 12, 840, 132], f: plaza }, { b: [772, -12, 830, 14], f: podio }]; M.democracia = true;
+  M.pisos.push({ b: [750, 12, 840, 132], f: plaza }, { b: [772, -12, 830, 14], f: podio }); M.democracia = true;
 }
-export const esPropio = (n, b) => M.democracia && (n === ASA || n === MUS && b[2] - b[0] > 50);
+export const esPropio = (n, b) => M.propio?.has(n) || M.democracia && (n === ASA || n === MUS && b[2] - b[0] > 50);
 // Volúmenes sin nombre que en la realidad son gradas, el monumento o el domo.
 export const omiteAqui = (x, z, n) => M.democracia && !n && (x > 811 && x < 840 && z > -28 && z < 13 || x > 756 && x < 836 && z > 18 && z < 128);
 

@@ -19,7 +19,7 @@ Abrir <http://localhost:8000>. Requiere WebGL 2 e internet (carga three.js 0.186
 | Semáforos y ~1 900 árboles | Resto de árboles (~7 000) y especies |
 | Nombres de ~1 650 comercios | Punto exacto del rótulo en la fachada |
 
-Asamblea Legislativa, Plaza de la Democracia y Museo Nacional (`js/democracia.js`) están modelados a mano a partir de fotos de referencia; ninguna foto se incluye en el proyecto. Teatro Nacional, Catedral, Estadio Nacional, Templo de la Música, kiosco del Parque Central, Monumento Nacional e iglesias tienen detalle modelado a mano, aproximado.
+Asamblea Legislativa, Plaza de la Democracia y Museo Nacional (`js/democracia.js`), y Teatro Nacional, Plaza de la Cultura, Gran Hotel Costa Rica y torres de la CCSS (`js/cultura.js`), están modelados a mano a partir de fotos de referencia; ninguna foto se incluye en el proyecto. Catedral, Estadio Nacional, Templo de la Música, kiosco del Parque Central, Monumento Nacional e iglesias tienen detalle modelado a mano, aproximado.
 
 ## Estructura
 

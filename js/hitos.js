@@ -1,5 +1,6 @@
 // Lugares emblemáticos: detalle modelado a mano sobre la huella real, y fichas para el juego.
 import * as THREE from 'three';
+import { omiteCultura } from './cultura.js';
 import { omiteAqui } from './democracia.js';
 import { M, Malla, altura, material, caja2 } from './base.js';
 // [nombre visible, nombre en los datos, ficha]
@@ -11,6 +12,7 @@ export const LUGARES = [
   ['Mercado Central', 'Mercado Central de San José', 'Abierto desde 1880: sodas, café, hierbas y pasillos angostos.'],
   ['Edificio de Correos', 'Correos de Costa Rica - San José', 'Edificio de 1917, sobre el bulevar de la Calle 2.'],
   ['Plaza de la Cultura', 'Plaza de la Cultura', 'Bajo la plaza está el Museo del Oro Precolombino.'],
+  ['Torres de la CCSS', 'Edificio Jenaro Valverde Marín', 'La torre brutalista y su vecina, sedes de la Caja Costarricense de Seguro Social.'],
   ['Museo del Jade', 'Museo del Jade y la Cultura Precolombina', 'El edificio evoca una piedra de jade en bruto.'],
   ['Museo Nacional', 'Museo Nacional de Costa Rica', 'Antiguo Cuartel Bellavista, donde se abolió el ejército en 1948.'],
   ['Plaza de la Democracia', 'Plaza de la Democracia y de la Abolición del Ejército', 'Gradería al pie del Cuartel Bellavista.'],
@@ -47,20 +49,13 @@ export function ubicaHitos() {
   Object.assign(ESTADIO, m || { x: (b[0] + b[2]) / 2, z: (b[1] + b[3]) / 2 }); M.estadio = ESTADIO;
   M.lugares = LUGARES.filter(l => !l.falta);
 }
-export const omite = (x, z, n, b) => {        // el estadio se modela aparte; las casetas frente al Teatro tapan la fachada
-  if (Math.hypot((x - ESTADIO.x) / 100, (z - ESTADIO.z) / 125) < 1 || omiteAqui(x, z, n)) return true;
-  const t = M.huella('Teatro Nacional'), c = caja2(t); return !n && (b[2] - b[0]) * (b[3] - b[1]) < 260 && x > c[0] - 30 && x < c[0] + 6 && z > c[1] && z < c[3];
+export const omite = (x, z, n, b) => {        // el estadio se modela aparte
+  if (Math.hypot((x - ESTADIO.x) / 100, (z - ESTADIO.z) / 125) < 1 || omiteAqui(x, z, n) || omiteCultura(x, z, n)) return true;
+  return false;
 };
 export function creaHitos(escena, listaE) {
   const g = new Malla(), sitio = (x, z, a, y = altura(x, z)) => g.mt.makeRotationY(-a).setPosition(x, y, z), por = n => listaE.find(e => e.n === n);
   const PI = Math.PI;
-  { const e = por('Teatro Nacional'), r = rect(e.an[0], PI), W = r.W, D = r.D, P = '#ddd0b6', S = '#c9b998'; sitio(r.x, r.z, r.a, e.y0);
-    g.fronton('#8d3b2a', -D * .06, 14, 0, W * .78, 5, D * .8, PI / 2); g.caja(P, D / 2 - 2, 0, 0, 5, 14.6, W * .5); g.caja(S, D / 2 - 1, 14.6, 0, 6, .7, W * .54);
-    for (let i = -2; i <= 2; i++) { const z = i * W * .09; g.caja('#2b2622', D / 2 + .5, .4, z, .3, 4.6, 2.2, 0, .25); g.caja('#2b2622', D / 2 + .5, 7, z, .3, 4.8, 1.8, 0, .5); }
-    for (let i = 0; i < 6; i++) { const z = (i - 2.5) * W * .09; for (const o of [-.35, .35]) g.cil('#efe6d2', D / 2 + 1.1, 6.4, z + o, .28, 6.2, .24, 10); g.caja(S, D / 2 + .9, 0, z, 1.1, 5.6, 1.2); }
-    g.caja(S, D / 2 + 1, 5.6, 0, 2, .8, W * .52); g.caja(P, D / 2 + .9, 12.6, 0, 1.8, 1.4, W * .52); g.fronton(P, D / 2 - .4, 15.3, 0, W * .3, 3.4, 2.4, PI / 2);
-    for (const [z, y] of [[-W * .15, 15.3], [0, 18.6], [W * .15, 15.3]]) { g.caja('#e9e4d8', D / 2 + .3, y, z, .9, .7, .9); g.cil('#efeae0', D / 2 + .3, y + .7, z, .42, 1.9, .2, 7); g.pon(new THREE.SphereGeometry(.26, 8, 6), '#efeae0', D / 2 + .3, y + 2.8, z); }
-    for (let i = 0; i < 4; i++) g.caja('#c8bda6', D / 2 + 1.8 + i * .45, 0, 0, .5, .75 - i * .18, W * .5); }
   { const e = por('Catedral Metropolitana de San José'), r = rect(e.an[0], PI), W = Math.min(r.W, 34), D = r.D, P = '#efeadd'; sitio(r.x, r.z, r.a, e.y0);
     g.caja('#cfc8b8', D / 2 + 2, -6, 0, 5, 6.9, 19); for (let i = 0; i < 9; i++) g.caja('#bfb8a8', D / 2 + 4.7 + i * .4, -6, 0, .5, 6.6 - i * .4, 19); for (let i = 0; i < 6; i++) g.cil('#f7f3e8', D / 2 + 3.6, .9, (i - 2.5) * 3.2, .62, 9, .52, 14); g.caja(P, D / 2 + 2, 9.9, 0, 5, 1.5, 18.5); g.fronton(P, D / 2 + 2, 11.4, 0, 18.5, 3.8, 5, PI / 2);
     for (const s of [-1, 1]) { const z = s * W * .36; g.caja(P, D / 2 - 2.5, 0, z, 6, 17, 6); g.caja('#dcd5c4', D / 2 - 2.5, 17, z, 6.6, .6, 6.6); g.cil(P, D / 2 - 2.5, 17.6, z, 2.4, 3.6, 2.4, 8); for (let k = 0; k < 4; k++) g.caja('#3a3833', D / 2 - 2.5 + Math.cos(k * PI / 2) * 2.3, 18.2, z + Math.sin(k * PI / 2) * 2.3, 1, 2.3, 1); g.cupula('#8c9692', D / 2 - 2.5, 21.2, z, 2.6, 1.1); g.caja('#d8c06a', D / 2 - 2.5, 24, z, .16, 1.9, .16); g.caja('#d8c06a', D / 2 - 2.5, 25, z, .16, .16, 1); }

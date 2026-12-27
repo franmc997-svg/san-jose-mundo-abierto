@@ -5,6 +5,7 @@ import { creaSuelo, actualizaSuelo, creaHorizonte, creaCielo, pinta } from './su
 import { creaEdificios, edificioEn, choca, actualizaRotulos, listaE } from './edificios.js';
 import { ubicaHitos, creaHitos, omite, LUGARES } from './hitos.js';
 import { preparaDemocracia, creaDemocracia, animaDemocracia } from './democracia.js';
+import { preparaCultura, creaCultura } from './cultura.js';
 import * as V from './vida.js';
 const $ = i => document.getElementById(i), PI = Math.PI, tactil = matchMedia('(pointer:coarse)').matches, q = new URLSearchParams(location.search);
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('sjo') || '{}'); } catch { return {}; } })();
@@ -22,10 +23,10 @@ async function inicia() {
   await cargar(p => { $('barra').style.width = p * 70 + '%'; $('estado').textContent = `Cargando la ciudad: ${Math.round(p * 100)} %`; });
   const paso = async (t, p, f) => { $('estado').textContent = t; $('barra').style.width = p + '%'; await new Promise(r => setTimeout(r, 20)); f(); };
   await document.fonts?.load('700 20px "Barlow Condensed"').catch(() => {});
-  ubicaHitos(); preparaDemocracia();
+  ubicaHitos(); M.pisos = []; preparaDemocracia(); preparaCultura();
   await paso('Trazando calles y avenidas', 74, () => { creaSuelo(esc, Math.min(8, R.capabilities.getMaxAnisotropy())); creaHorizonte(esc); cielo = creaCielo(esc); });
   await paso('Levantando 18 500 edificios', 82, () => { creaEdificios(esc, omite); creaHitos(esc, listaE); });
-  await paso('Sembrando árboles y tendiendo cables', 91, () => { V.creaArboles(esc); V.creaPostes(esc); V.creaSemaforos(esc); creaDemocracia(esc, listaE); });
+  await paso('Sembrando árboles y tendiendo cables', 91, () => { V.creaArboles(esc); V.creaPostes(esc); V.creaSemaforos(esc); creaDemocracia(esc, listaE); creaCultura(esc, listaE); });
   await paso('Llenando las calles', 96, () => { V.creaParqueados(esc); V.creaTransito(esc, tactil ? 26 : 48); V.creaGente(esc, tactil ? 34 : 80); });
   amb = new THREE.HemisphereLight('#cfe4ff', '#8a7f6c', 1.4); esc.add(amb); sol = new THREE.DirectionalLight('#fff2dc', 3); sol.castShadow = true; sol.shadow.mapSize.set(tactil ? 1024 : 2048, tactil ? 1024 : 2048); const s = sol.shadow.camera; s.left = s.bottom = -95; s.right = s.top = 95; s.near = 10; s.far = 700; sol.shadow.bias = -.0006; sol.shadow.normalBias = .12; esc.add(sol, sol.target);
   foco = new THREE.SpotLight('#fff0cf', 0, 55, .5, .6, 1.1); esc.add(foco, foco.target);

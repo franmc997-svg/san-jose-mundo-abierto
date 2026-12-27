@@ -34,6 +34,7 @@ export function pinta(ctx, x0, z0, lado, alto, e, calles, zonas, plano = false) 
   }
   for (const s of calles) if (s.c === 13) { c.lineCap = 'butt'; c.strokeStyle = '#6f6358'; c.lineWidth = 3; c.beginPath(); camino(c, s.p); c.stroke(); c.strokeStyle = '#4a3a2c'; c.lineWidth = 2.2; c.setLineDash([.28, .5]); c.beginPath(); camino(c, s.p); c.stroke(); c.setLineDash([]); if (e > 1.5) for (const l of [-.53, .53]) { c.strokeStyle = '#a9a7a2'; c.lineWidth = .1; c.beginPath(); lateral(c, s, l, 0, s.L); c.stroke(); } }
   if (e < 1.5) return;
+  for (const f of M.pintas || []) f(c, x0, z0, lado);
   c.lineCap = 'butt';
   for (const s of calles) {                                                   // demarcación
     if (s.c > 4 || s.L < 14) continue; const m = Math.min(9, s.L * .25), ini = M.grado[s.a] > 2 ? m : 0, fin = M.grado[s.b] > 2 ? s.L - m : s.L;
