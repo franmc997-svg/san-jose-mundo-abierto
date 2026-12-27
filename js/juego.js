@@ -4,6 +4,7 @@ import { M, U, cargar, altura, lim, mez, giro, enTramo, material } from './base.
 import { creaSuelo, actualizaSuelo, creaHorizonte, creaCielo, pinta } from './suelo.js';
 import { creaEdificios, edificioEn, choca, actualizaRotulos, listaE } from './edificios.js';
 import { ubicaHitos, creaHitos, omite, LUGARES } from './hitos.js';
+import { preparaDemocracia, creaDemocracia, animaDemocracia } from './democracia.js';
 import * as V from './vida.js';
 const $ = i => document.getElementById(i), PI = Math.PI, tactil = matchMedia('(pointer:coarse)').matches, q = new URLSearchParams(location.search);
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('sjo') || '{}'); } catch { return {}; } })();
@@ -21,10 +22,10 @@ async function inicia() {
   await cargar(p => { $('barra').style.width = p * 70 + '%'; $('estado').textContent = `Cargando la ciudad: ${Math.round(p * 100)} %`; });
   const paso = async (t, p, f) => { $('estado').textContent = t; $('barra').style.width = p + '%'; await new Promise(r => setTimeout(r, 20)); f(); };
   await document.fonts?.load('700 20px "Barlow Condensed"').catch(() => {});
-  ubicaHitos();
+  ubicaHitos(); preparaDemocracia();
   await paso('Trazando calles y avenidas', 74, () => { creaSuelo(esc, Math.min(8, R.capabilities.getMaxAnisotropy())); creaHorizonte(esc); cielo = creaCielo(esc); });
   await paso('Levantando 18 500 edificios', 82, () => { creaEdificios(esc, omite); creaHitos(esc, listaE); });
-  await paso('Sembrando árboles y tendiendo cables', 91, () => { V.creaArboles(esc); V.creaPostes(esc); V.creaSemaforos(esc); });
+  await paso('Sembrando árboles y tendiendo cables', 91, () => { V.creaArboles(esc); V.creaPostes(esc); V.creaSemaforos(esc); creaDemocracia(esc, listaE); });
   await paso('Llenando las calles', 96, () => { V.creaParqueados(esc); V.creaTransito(esc, tactil ? 26 : 48); V.creaGente(esc, tactil ? 34 : 80); });
   amb = new THREE.HemisphereLight('#cfe4ff', '#8a7f6c', 1.4); esc.add(amb); sol = new THREE.DirectionalLight('#fff2dc', 3); sol.castShadow = true; sol.shadow.mapSize.set(tactil ? 1024 : 2048, tactil ? 1024 : 2048); const s = sol.shadow.camera; s.left = s.bottom = -95; s.right = s.top = 95; s.near = 10; s.far = 700; sol.shadow.bias = -.0006; sol.shadow.normalBias = .12; esc.add(sol, sol.target);
   foco = new THREE.SpotLight('#fff0cf', 0, 55, .5, .6, 1.1); esc.add(foco, foco.target);
@@ -87,7 +88,7 @@ function maneja(dt) {
   for (let i = 0; i < n; i++) {
     const c = Math.cos(a.a), s = Math.sin(a.a); let f = a.vx * c + a.vz * s, l = -a.vx * s + a.vz * c;
     if (Math.abs(gas) > .05) f += (gas * f < 0 ? gas * 17 : gas > 0 ? a.p * gas * (1 - Math.max(0, f) / a.vmax) : gas * 6 * (1 + Math.min(0, f) / 8)) * h; f -= f * (.12 + (Math.abs(gas) < .05 ? .3 : 0)) * h; if (fm) f -= Math.sign(f) * Math.min(Math.abs(f), 9 * h);
-    const moj = 1 - U.uMojado.value * .4; l *= Math.exp(-(fm ? 1.8 : 8.5) * moj * h); const g = a.dir * f / (a.L * 1.15 + Math.abs(f) * .42) * (fm ? 1.35 : 1); a.a += g * h; a.g = g; a.l = l; const c2 = Math.cos(a.a), s2 = Math.sin(a.a); a.vx = f * c2 - l * s2; a.vz = f * s2 + l * c2; a.x += a.vx * h; a.z += a.vz * h;
+    const moj = 1 - U.uMojado.value * .4; l *= Math.exp(-(fm ? 1.8 : 8.5) * moj * h); const g = a.dir * f / (a.L * 1.15 + Math.abs(f) * .42) * (fm ? 1.35 : 1); a.a += g * h; a.g = g; a.l = l; const c2 = Math.cos(a.a), s2 = Math.sin(a.a); a.vx = f * c2 - l * s2; a.vz = f * s2 + l * c2; { const nx = a.x + a.vx * h, nz = a.z + a.vz * h, q = Math.sign(f) * a.L * .45; if (altura(nx + c2 * q, nz + s2 * q) - altura(a.x + c2 * q, a.z + s2 * q) > .65) { a.vx *= -.25; a.vz *= -.25; } else { a.x = nx; a.z = nz; } }
     for (const e of a.L > 6 ? [-.4, -.13, .13, .4] : [-.28, .28]) { const r = a.W / 2 + .04, p = { x: a.x + c2 * a.L * e, z: a.z + s2 * a.L * e }, x0 = p.x, z0 = p.z; if (choca(p, r)) golpe(a, p.x - x0, p.z - z0, e); for (const t of M.troncos.busca(p.x, p.z)) circulo(a, p, t.x, t.z, r + t.r - .1, e); for (const o of M.solidos) circulo(a, p, o.x, o.z, r + o.r, e); for (const o of V.parqueados(p.x, p.z)) if (o.libre) circulo(a, p, o.x, o.z, r + 1.05, e); for (const o of mios) circulo(a, p, o.x, o.z, r + 1.1, e); for (const o of V.autos) if (o.s) for (const k of [-.28, .28]) { if (circulo(a, p, o.x + Math.cos(o.a) * o.L * k, o.z + Math.sin(o.a) * o.L * k, r + o.W / 2, e)) o.v *= .3; } }
   }
   if (orilla(a)) { a.vx *= .2; a.vz *= .2; } a.v = vel(); a.lad = mez(a.lad || 0, a.tipo === 'moto' ? a.g * a.v * .055 : -a.g * a.v * .004, .15); a.cab = mez(a.cab || 0, gas * a.v > 0 ? .012 : gas ? -.02 : 0, .1); V.posa(a); J.x = a.x; J.z = a.z; J.y = altura(a.x, a.z); J.a = a.a;
@@ -97,7 +98,7 @@ function golpe(a, dx, dz, e) { const d = Math.hypot(dx, dz); if (d < 1e-5) retur
 function camina(dt) {
   const f = lim(eje('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') - joy.y, -1, 1), l = lim(eje('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + joy.x, -1, 1), m = Math.min(1, Math.hypot(f, l)), corre = tec.ShiftLeft || tec.ShiftRight || Math.hypot(joy.x, joy.y) > .92, vq = m * (corre ? 6.4 : 2.1);
   if (m > .08) { const r = C.yaw + Math.atan2(l, f); J.a += giro(J.a, r) * (1 - Math.exp(-dt * 10)); } J.v += (vq - J.v) * (1 - Math.exp(-dt * 9)); const p = { x: J.x + Math.cos(J.a) * J.v * dt, z: J.z + Math.sin(J.a) * J.v * dt }; choca(p, J.r); const em = (x, z, r) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < r && d > .001) { p.x += dx / d * (r - d); p.z += dz / d * (r - d); } };
-  for (const t of M.troncos.busca(p.x, p.z)) em(t.x, t.z, J.r + t.r); for (const o of M.solidos) em(o.x, o.z, o.r + .2); for (const o of [...V.autos.filter(a => a.s), ...mios, ...[...V.parqueados(p.x, p.z)].filter(o => o.libre)]) for (const k of o.L > 6 ? [-.4, -.2, 0, .2, .4] : [-.28, 0, .28]) em(o.x + Math.cos(o.a) * o.L * k, o.z + Math.sin(o.a) * o.L * k, J.r + o.W / 2); choca(p, J.r); orilla(p); if (!edificioEn(p.x, p.z)) { J.x = p.x; J.z = p.z; }
+  for (const t of M.troncos.busca(p.x, p.z)) em(t.x, t.z, J.r + t.r); for (const o of M.solidos) em(o.x, o.z, o.r + .2); for (const o of [...V.autos.filter(a => a.s), ...mios, ...[...V.parqueados(p.x, p.z)].filter(o => o.libre)]) for (const k of o.L > 6 ? [-.4, -.2, 0, .2, .4] : [-.28, 0, .28]) em(o.x + Math.cos(o.a) * o.L * k, o.z + Math.sin(o.a) * o.L * k, J.r + o.W / 2); choca(p, J.r); orilla(p); if (!edificioEn(p.x, p.z) && altura(p.x, p.z) - J.y < .75) { J.x = p.x; J.z = p.z; }
   const s = altura(J.x, J.z); if (tec.Space && J.y <= s + .02) J.vy = 4.8; J.vy -= 13 * dt; J.y += J.vy * dt; if (J.y < s) { J.y = s; J.vy = 0; } else if (J.vy <= 0 && J.y - s < .25) J.y = s; J.f += dt * (1.5 + J.v * 2.6) * (J.v > .1 ? 1 : 0);
   yo.g.position.set(J.x, J.y, J.z); yo.g.rotation.set(0, -J.a, 0, 'YXZ'); yo.anda(J.f, J.v, J.y > s + .05);
 }
@@ -169,7 +170,7 @@ function cuadro(t) {
   if (!para) {
     U.uTiempo.value += dt; if (G.jugando) { if (J.auto) maneja(dt); else camina(dt); llevaCarrera(dt); } clima(G.jugando ? dt : 0, !G.jugando); const c = Math.cos(J.a), s = Math.sin(J.a), v = vel(); J.dx = c * Math.sign(v || 1); J.dz = s * Math.sign(v || 1); const ob = { x: J.x, z: J.z, r: J.auto ? 1.7 : .5, v: Math.abs(v), dx: J.dx, dz: J.dz };
     V.mueveTransito(dt, J.x, J.z, C.yaw, [ob, ...mios.map(a => ({ x: a.x, z: a.z, r: 1 }))]); V.mueveGente(dt, J.x, J.z, ob); camara(dt, t); const a = J.auto; foco.intensity = a ? G.noche * 420 : 0; if (a) { foco.position.set(a.x + c * a.L * .5, J.y + 1, a.z + s * a.L * .5); foco.target.position.set(a.x + c * 22, altura(a.x + c * 22, a.z + s * 22) + .1, a.z + s * 22); }
-    llueve(dt); cielo.position.copy(cam.position); V.visibles(cam.position.x, cam.position.z, tactil ? 800 : 1500); actualizaSuelo(J.x, J.z, maxT()); actualizaRotulos(esc, J.x, J.z); if (G.jugando) { if (n % 2) mini(); if (n % 6 === 0) tablero(dt * 6); } suena();
+    llueve(dt); animaDemocracia(U.uTiempo.value); cielo.position.copy(cam.position); V.visibles(cam.position.x, cam.position.z, tactil ? 800 : 1500); actualizaSuelo(J.x, J.z, maxT()); actualizaRotulos(esc, J.x, J.z); if (G.jugando) { if (n % 2) mini(); if (n % 6 === 0) tablero(dt * 6); } suena();
     if (real < .5) { tL += real; if (++nL === 90) { const fps = nL / tL; if (fps < 32 && G.esc > .55) { G.esc *= .82; tam(); } else if (fps > 57 && G.esc < 1) { G.esc = Math.min(1, G.esc * 1.1); tam(); } tL = nL = 0; } }
   }
   R.render(esc, cam);

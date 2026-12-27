@@ -19,12 +19,12 @@ Abrir <http://localhost:8000>. Requiere WebGL 2 e internet (carga three.js 0.186
 | Semáforos y ~1 900 árboles | Resto de árboles (~7 000) y especies |
 | Nombres de ~1 650 comercios | Punto exacto del rótulo en la fachada |
 
-Teatro Nacional, Catedral, Estadio Nacional, Templo de la Música, kiosco del Parque Central, Monumento Nacional e iglesias tienen detalle modelado a mano, aproximado.
+Asamblea Legislativa, Plaza de la Democracia y Museo Nacional (`js/democracia.js`) están modelados a mano a partir de fotos de referencia; ninguna foto se incluye en el proyecto. Teatro Nacional, Catedral, Estadio Nacional, Templo de la Música, kiosco del Parque Central, Monumento Nacional e iglesias tienen detalle modelado a mano, aproximado.
 
 ## Estructura
 
 - `js/base.js` datos, relieve, materiales · `js/suelo.js` terreno, calles, cielo · `js/edificios.js` edificios, choques, rótulos
-- `js/hitos.js` lugares emblemáticos · `js/vida.js` árboles, tránsito, peatones · `js/juego.js` jugador, cámara, misiones, mapa
+- `js/hitos.js` lugares emblemáticos · `js/democracia.js` sector Asamblea y Plaza · `js/vida.js` árboles, tránsito, peatones · `js/juego.js` jugador, cámara, misiones, mapa
 - `herramientas/` descarga y preparación de datos (Python: pyarrow, shapely, numpy, scipy, pillow)
 
 ## Límites conocidos

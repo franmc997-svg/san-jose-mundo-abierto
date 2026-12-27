@@ -67,7 +67,7 @@ export function creaSuelo(escena, aniso) {
   const pt = document.createElement('canvas'); pt.width = pt.height = 32; const pc = pt.getContext('2d'), gr = pc.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(235,235,235,1)'); gr.addColorStop(.35, 'rgba(110,110,110,1)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); pc.fillStyle = gr; pc.fillRect(0, 0, 32, 32);
   for (const f of M.postes) for (let i = 0; i < f.length; i += 3) { const a = f[i + 2] / 100, x = f[i] / 10 + Math.sin(a) * 2, z = f[i + 1] / 10 - Math.cos(a) * 2; l.drawImage(pt, (x - g.x0 - 17) * kx, (z - g.z0 - 17) * kz, 34 * kx, 34 * kz); }
   M.faroles = []; for (const s of M.calles) if (s.c === 8) for (let d = 7, k = 0; d < s.L; d += 15, k++) { const o = enTramo(s, d), v = (k % 2 ? 1 : -1) * s.w * .3, x = o.x - Math.sin(o.a) * v, z = o.z + Math.cos(o.a) * v; M.faroles.push([x, z]); l.drawImage(pt, (x - g.x0 - 15) * kx, (z - g.z0 - 15) * kz, 30 * kx, 30 * kz); }
-  const lt = new THREE.CanvasTexture(lc); lt.flipY = false; U.uLuz.value = lt;
+  const lt = new THREE.CanvasTexture(lc); lt.flipY = false; U.uLuz.value = lt; M.luz = (x, z, d) => l.drawImage(pt, (x - g.x0 - d / 2) * kx, (z - g.z0 - d / 2) * kz, d * kx, d * kz);
   const nx = Math.ceil((g.x1 - g.x0) / TAM), nz = Math.ceil((g.z1 - g.z0) / TAM), n = TAM / g.paso;
   for (let cj = 0; cj < nz; cj++) for (let ci = 0; ci < nx; ci++) {
     const x0 = g.x0 + ci * TAM, z0 = g.z0 + cj * TAM, P = [], N = [], UV = [], I = [], h = (i, j) => M.alt[lim(j, 0, g.nz - 1) * g.nx + lim(i, 0, g.nx - 1)];

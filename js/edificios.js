@@ -1,10 +1,11 @@
 // Edificios: huella real extruida, techos de zinc a dos aguas y fachadas dibujadas en el sombreador.
 import * as THREE from 'three';
+import { esPropio } from './democracia.js';
 import { M, U, TAM, azar, lim, Rejilla, caja2, dentro, altura, material } from './base.js';
 const PARED = ['#e9e2d0', '#f3efe6', '#e7d3a1', '#d9b98f', '#c9d6cf', '#a9c7c4', '#e3c1a7', '#d98f6c', '#cfcac0', '#b9b4aa', '#e8dcb5', '#c7b7a3', '#efe3d6', '#9fb5bd', '#d8c9c0', '#c9856b'];
 const TECHO = ['#8e3b2c', '#9a4a36', '#7c3a2d', '#a3a5a3', '#8d908f', '#b4b3ad', '#74787a', '#5f7a62', '#8b5a45', '#a65643'];
 const VANO = [3.3, 3.6, 1.7, 3, 6, 5, 3, 3.4, 5, 2.2, 3, 4.2, 2.4, 3.4, 3, 3];
-const FIJO = { 7: '#d9cbb0', 8: '#ece6d8', 9: '#b8b2a8', 10: '#b9c2b4', 11: '#e2b65a', 12: '#4d5a58', 13: '#f4f1ea', 14: '#8fb3cf', 15: '#ecc766' };
+const FIJO = { 7: '#d9cbb0', 8: '#ece6d8', 9: '#b8b2a8', 10: '#b9c2b4', 11: '#e2b65a', 12: '#4d5a58', 13: '#f4f1ea', 14: '#8199b5', 15: '#ecc766' };
 
 const FACHADA = `
 { float T=floor(vI.x+.5), se=floor(vI.y*512.+.5)/512., H=vI.z, ds=length(vW-cameraPosition); vec2 u=vU;
@@ -51,8 +52,9 @@ export function creaEdificios(escena, omite) {
       const ax = a[k], az = a[k + 1], bx = a[(k + 2) % m], bz = a[(k + 3) % m], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
       const nx = (bz - az) / L, nz = -(bx - ax) / L, nv = L < 1.3 ? 0 : Math.max(1, Math.round(L / VANO[t])), y = mn - .6 - y0, u0 = nv ? 0 : -1, off = (k / 2) * 13;
       const i0 = pon(ax, y0 + y, az, nx, 0, nz, cp, nv ? off : -1, y, 0), i1 = pon(ax, y0 + H, az, nx, 0, nz, cp, nv ? off : -1, H, 0), i2 = pon(bx, y0 + y, bz, nx, 0, nz, cp, nv ? off + nv : -1, y, 0), i3 = pon(bx, y0 + H, bz, nx, 0, nz, cp, nv ? off + nv : -1, H, 0);
-      s.I.push(i0, i1, i2, i2, i1, i3); const w = { ax, az, bx, bz, nx, nz, L, e: ed }; muros.mete(w, Math.min(ax, bx) - 2.5, Math.min(az, bz) - 2.5, Math.max(ax, bx) + 2.5, Math.max(az, bz) + 2.5);
+      if (!esPropio(n, b)) s.I.push(i0, i1, i2, i2, i1, i3); const w = { ax, az, bx, bz, nx, nz, L, e: ed }; muros.mete(w, Math.min(ax, bx) - 2.5, Math.min(az, bz) - 2.5, Math.max(ax, bx) + 2.5, Math.max(az, bz) + 2.5);
     }
+    if (esPropio(n, b)) return;
     const A = an.map(a => { const o = []; for (let k = 0; k < a.length; k += 2) o.push(new THREE.Vector2(a[k], a[k + 1])); return o; });
     const tr = THREE.ShapeUtils.triangulateShape(A[0], A.slice(1)), pl = A.flat(), i0 = s.p.length / 3; for (const p of pl) pon(p.x, y0 + H, p.y, 0, 1, 0, ct, 0, 0, alto || H > 13 ? 2 : 1);
     for (const [a, b2, c] of tr) { const cr = (pl[b2].x - pl[a].x) * (pl[c].y - pl[a].y) - (pl[b2].y - pl[a].y) * (pl[c].x - pl[a].x); cr > 0 ? s.I.push(i0 + a, i0 + c, i0 + b2) : s.I.push(i0 + a, i0 + b2, i0 + c); }

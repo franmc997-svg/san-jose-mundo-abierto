@@ -37,7 +37,10 @@ export async function cargar(avance) {
   M.relieve = null;
 }
 // Altura exacta de la malla del terreno (misma división en triángulos que se dibuja).
-export function altura(x, z) {
+export function altura(x, z) {               // terreno más gradas y plataformas modeladas
+  let h = terreno(x, z); if (M.pisos) for (const p of M.pisos) if (x > p.b[0] && x < p.b[2] && z > p.b[1] && z < p.b[3]) { const y = p.f(x, z); if (y !== null && y > h) h = y; } return h;
+}
+export function terreno(x, z) {
   const g = M.g, fx = lim((x - g.x0) / g.paso, 0, g.nx - 1.001), fz = lim((z - g.z0) / g.paso, 0, g.nz - 1.001);
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * g.nx + i, A = M.alt;
   const a = A[k], b = A[k + 1], c = A[k + g.nx], d = A[k + g.nx + 1];

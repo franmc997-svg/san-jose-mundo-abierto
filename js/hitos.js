@@ -1,5 +1,6 @@
 // Lugares emblemáticos: detalle modelado a mano sobre la huella real, y fichas para el juego.
 import * as THREE from 'three';
+import { omiteAqui } from './democracia.js';
 import { M, Malla, altura, material, caja2 } from './base.js';
 // [nombre visible, nombre en los datos, ficha]
 export const LUGARES = [
@@ -47,7 +48,7 @@ export function ubicaHitos() {
   M.lugares = LUGARES.filter(l => !l.falta);
 }
 export const omite = (x, z, n, b) => {        // el estadio se modela aparte; las casetas frente al Teatro tapan la fachada
-  if (Math.hypot((x - ESTADIO.x) / 100, (z - ESTADIO.z) / 125) < 1) return true;
+  if (Math.hypot((x - ESTADIO.x) / 100, (z - ESTADIO.z) / 125) < 1 || omiteAqui(x, z, n)) return true;
   const t = M.huella('Teatro Nacional'), c = caja2(t); return !n && (b[2] - b[0]) * (b[3] - b[1]) < 260 && x > c[0] - 30 && x < c[0] + 6 && z > c[1] && z < c[3];
 };
 export function creaHitos(escena, listaE) {
