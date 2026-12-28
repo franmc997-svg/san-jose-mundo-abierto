@@ -1,6 +1,8 @@
 // Terreno: malla con el relieve real y calles, parques y aceras pintadas por sector según la distancia.
 import * as THREE from 'three';
+import { PERFIL } from './perfil.js';
 import { M, U, TAM, lim, azar, Rejilla, caja2, material, altura, enTramo, RUIDO } from './base.js';
+import { CARRIL } from './escala.js';
 
 const COL = { escuela: '#a39c8c', lote: '#97835f', parque: '#64803f', cementerio: '#7d9a5c', estadio: '#9d9b94', pasto: '#71894a', bosque: '#4b6135', jardin: '#5a7a3c', parqueo: '#6b6a68', plaza: '#b7ab98', pista: '#a5523c', cancha: '#5f8a42', agua: '#4f8f9c' };
 const camino = (c, p, cerrar) => { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); if (cerrar) c.closePath(); };
@@ -39,9 +41,10 @@ export function pinta(ctx, x0, z0, lado, alto, e, calles, zonas, plano = false) 
   for (const s of calles) {                                                   // demarcación
     if (s.c > 4 || s.L < 14) continue; const m = Math.min(9, s.L * .25), ini = M.grado[s.a] > 2 ? m : 0, fin = M.grado[s.b] > 2 ? s.L - m : s.L;
     c.lineWidth = .13;
+    if (!s.uno && s.w >= 4 * CARRIL) { c.strokeStyle = 'rgba(238,236,226,.85)'; c.setLineDash([3, 4.5]); for (const l of [-1, 1]) { c.beginPath(); lateral(c, s, l * s.w / 4, ini, fin); c.stroke(); } c.setLineDash([]); }
     if (!s.uno && s.w > 5.4) { c.strokeStyle = '#d9a928'; if (s.c < 4) for (const l of [-.12, .12]) { c.beginPath(); lateral(c, s, l, ini, fin); c.stroke(); } else { c.setLineDash([3, 4.5]); c.beginPath(); lateral(c, s, 0, ini, fin); c.stroke(); } }
     c.strokeStyle = 'rgba(238,236,226,.85)'; c.setLineDash([3, 4.5]);
-    if (s.uno) { const n = Math.floor(s.w / 3.1); for (let i = 1; i < n; i++) { c.beginPath(); lateral(c, s, -s.w / 2 + i * s.w / n, ini, fin); c.stroke(); } }
+    if (s.uno) { const n = Math.floor(s.w / CARRIL); for (let i = 1; i < n; i++) { c.beginPath(); lateral(c, s, -s.w / 2 + i * s.w / n, ini, fin); c.stroke(); } }
     c.setLineDash([]);
     c.strokeStyle = '#d6b02c'; c.lineWidth = .16;                              // cordón amarillo en esquinas
     for (const [n, a, b] of [[s.a, ini, Math.min(ini + 7, s.L)], [s.b, Math.max(fin - 7, 0), fin]]) if (M.grado[n] > 2) for (const l of [-1, 1]) { c.beginPath(); lateral(c, s, l * (s.w / 2 + .12), a, b); c.stroke(); }
@@ -80,8 +83,12 @@ export function creaSuelo(escena, aniso) {
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I);
     const mat = material({ color: false, mapa: new THREE.Texture(), frag: `
+// adoquín hexagonal: solo donde la avenida está pintada de pardo
+if(abs(vW.z+62.8-.0965*vW.x)<16.&&vW.x>-340.&&vW.x<520.){float pa=diffuseColor.r-diffuseColor.b,dh=length(vW-cameraPosition),fh=smoothstep(.012,.03,pa)*smoothstep(.13,.09,pa)*smoothstep(42.,10.,dh);
+if(fh>0.){vec2 p=vW.xz*3.5,rr=vec2(1.,1.7320508),hh=rr*.5,a=mod(p,rr)-hh,b=mod(p-hh,rr)-hh,g=dot(a,a)<dot(b,b)?a:b,q=abs(g);float bo=max(dot(q,vec2(.5,.8660254)),q.x);diffuseColor.rgb*=1.+fh*((az(floor((p-g)*2.+.5))-.5)*.3-.42*smoothstep(.41,.49,bo));}}
 {float d=length(vW-cameraPosition);float f=smoothstep(90.,8.,d);float r=ru(vW.xz*9.)*.5+ru(vW.xz*31.)*.5;diffuseColor.rgb*=1.+(r-.5)*.30*f;
-diffuseColor.rgb*=.93+.14*ru(vW.xz*.07);diffuseColor.rgb*=1.-uMojado*.42;}`, final: `
+diffuseColor.rgb*=.93+.14*ru(vW.xz*.07);diffuseColor.rgb*=1.-uMojado*.42;
+float verde=smoothstep(.0,.04,diffuseColor.g-diffuseColor.r);rug=mix(.95,mix(.6,.08,smoothstep(.48,.62,ru(vW.xz*.35)*.7+ru(vW.xz*1.7)*.3)),uMojado*(1.-verde));}`, final: PERFIL.pbr ? '' : `
 {vec3 v=normalize(vW-cameraPosition);float ch=smoothstep(.48,.62,ru(vW.xz*.35)*.7+ru(vW.xz*1.7)*.3);float fr=pow(1.-clamp(-v.y,0.,1.),3.)*(1.-.85*smoothstep(.0,.04,diffuseColor.g-diffuseColor.r));outgoingLight+=uCielo*uMojado*fr*mix(.18,.62,ch);}` });
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; escena.add(m); sectores.push({ m, x0, z0, cx: x0 + TAM / 2, cz: z0 + TAM / 2, niv: 0, ci, cj, aniso });
   }

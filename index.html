@@ -38,7 +38,7 @@ h1{font-size:clamp(40px,8vw,76px)}#inicio p{max-width:56ch;margin:10px 0 18px}
 #marco{overflow:auto;flex:0 1 auto;touch-action:pan-x pan-y}#plano{display:block;width:max(100%,1050px);height:auto;cursor:crosshair}
 #mapa p{margin:10px 16px 6px;font-size:15px}#lugares{flex:1 1 150px;min-height:120px;overflow:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:4px 16px 16px;align-content:start;grid-auto-rows:max-content}
 #lugares button{text-align:left;background:#fff;padding:9px 12px;display:flex;flex-direction:column;font-size:16px;line-height:1.25}#lugares span{font:400 13px/1.35 Barlow,sans-serif;color:#5d564b}#lugares .visto{background:#d8eadb}#lugares button:hover{background:#ffe9a6}
-#pausa{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:rgba(16,14,14,.7)}#pausa h2{font-size:52px}#pausa button{background:var(--rojo);padding:0 30px}
+#pausa{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:rgba(16,14,14,.7)}#pausa h2{font-size:52px}#pausa button{background:var(--rojo);padding:0 30px}#graficos{margin:0}#graficos button{background:rgba(23,24,27,.8);padding:0 18px}#graficos button.va{background:#0c5b3f}
 @media(max-width:700px){#mision{top:auto;bottom:210px;max-width:62vw}#calle{font-size:20px}.tactil #aviso{bottom:300px}#lugar{max-width:62vw}}
 @media(max-width:700px){.tactil #aviso{left:14px;transform:none;bottom:206px;max-width:66vw;font-size:15px}#lugar{max-width:58vw}#hora{font-size:22px}}
 @media(max-height:480px){#ficha{top:74px}#palanca{width:112px;height:112px}#marco{flex:0 1 60%}}
@@ -68,7 +68,7 @@ h1{font-size:clamp(40px,8vw,76px)}#inicio p{max-width:56ch;margin:10px 0 18px}
 <div id="botones" class="solo"><button id="bUsar">Subir</button><button id="bFreno">Saltar</button><button id="bGas">Acelerar</button><button id="bBocina">Bocina</button><button id="bMapa">Mapa</button></div>
 </div>
 <section id="mapa" hidden><header><h2>Mapa de San José</h2><button id="cierraMapa">Volver</button></header><div id="marco"><canvas id="plano"></canvas></div><p><b id="cuenta"></b>. Toque el mapa para marcar una ruta, o un lugar de la lista para ir directo.</p><div id="lugares"></div></section>
-<section id="pausa" hidden><h2>Pausa</h2><button id="seguir">Seguir</button></section>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+<section id="pausa" hidden><h2>Pausa</h2><button id="seguir">Seguir</button><p id="graficos">Gráficos: <button data-g="bajo">Bajo</button> <button data-g="medio">Medio</button> <button data-g="alto">Alto</button></p></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
 <script type="module" src="js/juego.js"></script>
 </body></html>

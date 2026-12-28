@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { M, U, lim, giro, altura, enTramo } from './base.js';
 import { edificioEn } from './edificios.js';
+import { CARRIL } from './escala.js';
 import { creaAuto, posa, fase, pintura, TIPOS, ruedasDe } from './vida.js';
 import { gente } from './gente.js';
 const PI = Math.PI, azarE = l => l[Math.random() * l.length | 0];
@@ -10,8 +11,8 @@ export const autos = [];
 export const eventos = { bocina: null };           // el juego conecta aquí el sonido
 export const masa = a => a.tipo === 'moto' ? .3 : a.tipo === 'bus' ? 8 : a.tipo === 'camion' ? 5 : a.tipo === 'suv' || a.tipo === 'pickup' ? 1.5 : 1.1;
 const ACE = { moto: 3, bus: 1.2, camion: 1.3 }, alAzar = () => { const r = Math.random(); return r < .3 ? 'sedan' : r < .47 ? 'taxi' : r < .62 ? 'hatch' : r < .76 ? 'suv' : r < .84 ? 'pickup' : r < .9 ? 'bus' : r < .93 ? 'camion' : 'moto'; };
-const nCarriles = s => s.uno ? Math.max(1, Math.floor(s.w / 3.1)) : 1;
-const lateral = (s, k) => { if (!s.uno) return s.w * .25; const n = nCarriles(s); return -s.w / 2 + (Math.min(k, n - 1) + .5) * s.w / n; };
+const nCarriles = s => s.uno ? Math.max(1, Math.floor(s.w / CARRIL)) : s.w >= 4 * CARRIL ? 2 : 1;   // doble sentido: carriles de cada lado
+const lateral = (s, k) => { const n = nCarriles(s); if (!s.uno) return (Math.min(k, n - 1) + .5) * s.w / 2 / n; return -s.w / 2 + (Math.min(k, n - 1) + .5) * s.w / n; };
 const fin = (s, dir) => dir > 0 ? s.b : s.a;
 
 // ---------- trayectoria
@@ -30,7 +31,7 @@ function camino(a, d, o) {
 }
 function elige(a) {                                // decide con anticipación por dónde sigue
   const n = fin(a.s, a.dir), o = {}; a.sal = null; a.sig = null; const ops = M.sal[n].filter(s => s !== a.s && s.c < 7 && s.L > 3 && (!s.uno || s.a === n) && !(a.tipo === 'bus' && s.w < 5.5)); enTramo(a.s, a.dir > 0 ? a.s.L : 0, o); const r = a.dir > 0 ? o.a : o.a + PI;
-  if (!ops.length) { if (a.s.uno) return; a.sig = a.s; a.sdir = -a.dir; a.ang = PI; a.scar = a.s.w * .25; a.sk = 0; return; }
+  if (!ops.length) { if (a.s.uno) return; a.sig = a.s; a.sdir = -a.dir; a.ang = PI; a.scar = lateral(a.s, 0); a.sk = 0; return; }
   const l = ops.map(s => { const ini = s.a === n; enTramo(s, ini ? 0 : s.L, o); const g = giro(r, ini ? o.a : o.a + PI), q = Math.abs(g); return { s, g, p: (q > 2.5 ? .01 : q < .5 ? 5 : 1.3) * (s.c < 5 ? 1.5 : .5) }; }); let t = Math.random() * l.reduce((x, e) => x + e.p, 0), e = l[0]; for (const x of l) { e = x; if ((t -= x.p) <= 0) break; }
   a.sig = e.s; a.sdir = e.s.a === n ? 1 : -1; a.ang = e.g; const m = nCarriles(e.s); a.sk = e.g > .5 ? m - 1 : e.g < -.5 ? 0 : Math.min(m - 1, a.k); a.scar = lateral(e.s, a.sk);
 }

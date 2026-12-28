@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { omiteCultura } from './cultura.js';
 import { omiteAqui } from './democracia.js';
+import { omiteAvenida } from './avenida.js';
 import { M, Malla, altura, material, caja2 } from './base.js';
 // [nombre visible, nombre en los datos, ficha]
 export const LUGARES = [
@@ -50,7 +51,7 @@ export function ubicaHitos() {
   M.lugares = LUGARES.filter(l => !l.falta);
 }
 export const omite = (x, z, n, b) => {        // el estadio se modela aparte
-  if (Math.hypot((x - ESTADIO.x) / 100, (z - ESTADIO.z) / 125) < 1 || omiteAqui(x, z, n) || omiteCultura(x, z, n)) return true;
+  if (Math.hypot((x - ESTADIO.x) / 100, (z - ESTADIO.z) / 125) < 1 || omiteAqui(x, z, n) || omiteCultura(x, z, n) || omiteAvenida(x, z)) return true;
   return false;
 };
 export function creaHitos(escena, listaE) {

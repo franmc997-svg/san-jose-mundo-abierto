@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { M, U, Malla, lim, giro, altura, enTramo, material } from './base.js';
 import { edificioEn } from './edificios.js';
 import { autos } from './transito.js';
+import { HUMANO } from './escala.js';
 const PI = Math.PI, el = l => l[Math.random() * l.length | 0];
 const PIEL = ['#e8b996', '#c98d63', '#a56d45', '#7c4e31', '#d9a27c'], ROPA = ['#c43c35', '#2f5d8c', '#f0ede4', '#2b2d33', '#e2b23a', '#5d8f6b', '#8a5a83', '#d97b4a', '#7fa6bd', '#b9c3c9', '#35524a'], PANT = ['#2a3448', '#3a3a3d', '#6b5f4c', '#20222a', '#5a6880', '#8a7a62'], PELO = ['#1b1512', '#3a261a', '#5e4129', '#8c8a88', '#241a16'], VIVO = ['#c43c35', '#2f5d8c', '#1f1f24', '#e2b23a', '#3f7a5a'];
 // ---------- piezas; el color de cada persona multiplica al del vértice
@@ -44,11 +45,13 @@ export function creaPersona(escena, ropa = '#f0ede4', pant = '#2a3448', { piel =
   for (const k of ['torso', 'cadera', 'cabeza', 'pelo', ...(mochila ? ['mochila'] : [])]) mk(k, 0); for (const k of ['muslo', 'pierna', 'zapato', 'manga', 'brazo', 'ante']) for (const i of [0, 1]) mk(k, i); escena.add(g); const I = new THREE.Matrix4(), o = { g, anda(f, v, aire, modo = 0) { arma(I, postura(f, v, aire, modo, U.uTiempo.value), (k, i, m) => { const q = ms[k + i]; if (q) { q.matrix.copy(m); q.matrixWorldNeedsUpdate = true; } }); } }; o.anda(0, 0, false); return o;
 }
 // ---------- peatones
+// Estatura con distribución normal según la biblioteca de escala; devuelve el factor sobre la malla.
+const estatura = falda => { const [m, d] = falda || Math.random() < .4 ? HUMANO.mujer : HUMANO.hombre, z = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * PI * Math.random()); return (m + d * lim(z, -2, 2)) / HUMANO.modelo; };
 export const gente = []; let IM;
 const SIM = ['torso', 'cadera', 'falda', 'cabeza', 'corto', 'largo', 'gorra', 'mochila', 'sombrilla'], DOB = ['muslo', 'pierna', 'zapato', 'manga', 'brazo', 'ante'], cero = new THREE.Matrix4().makeScale(0, 0, 0);
 export function creaGente(escena, n) {
   const P = piezas(.5), mat = material({ frag: 'altoLuz=.9;' }), c = new THREE.Color(), im = (k, q) => { const m = new THREE.InstancedMesh(P[k], mat, n * q); m.castShadow = !/zapato|manga|ante|gorra|corto/.test(k); m.frustumCulled = false; escena.add(m); return m; }; IM = {}; for (const k of SIM) IM[k] = im(k, 1); for (const k of DOB) IM[k] = im(k, 2); IM.sombrilla.material = IM.falda.material = material({ side: THREE.DoubleSide });
-  for (let i = 0; i < n; i++) { const piel = el(PIEL), pant = el(PANT), ropa = el(ROPA), falda = Math.random() < .16, estilo = falda || Math.random() < .3 ? 'largo' : Math.random() < .22 ? 'gorra' : 'corto', manga = Math.random() < .3, pelo = el(PELO); gente.push({ s: null, v: 1.05 + Math.random() * .55, f: Math.random() * 6, e: .9 + Math.random() * .14, g: .92 + Math.random() * .22, x: 0, z: 0, a: 0, vx: 0, vz: 0, falda, estilo, mochila: Math.random() < .28, sombrilla: Math.random() < .55, modo: 0, cruce: 0, quieto: 0 });
+  for (let i = 0; i < n; i++) { const piel = el(PIEL), pant = el(PANT), ropa = el(ROPA), falda = Math.random() < .16, estilo = falda || Math.random() < .3 ? 'largo' : Math.random() < .22 ? 'gorra' : 'corto', manga = Math.random() < .3, pelo = el(PELO); gente.push({ s: null, v: 1.05 + Math.random() * .55, f: Math.random() * 6, e: estatura(falda), g: .92 + Math.random() * .22, x: 0, z: 0, a: 0, vx: 0, vz: 0, falda, estilo, mochila: Math.random() < .28, sombrilla: Math.random() < .55, modo: 0, cruce: 0, quieto: 0 });
     const t = { torso: ropa, manga: ropa, brazo: manga ? ropa : piel, ante: piel, cadera: pant, falda: pant, muslo: falda ? piel : pant, pierna: falda ? piel : pant, zapato: el(['#e9e7e1', '#1d1c1c', '#4b3426', '#8f2f2c']), cabeza: piel, corto: pelo, largo: pelo, gorra: el(VIVO), mochila: el(VIVO), sombrilla: el(VIVO) }; for (const k of SIM) IM[k].setColorAt(i, c.set(t[k])); for (const k of DOB) for (const q of [0, 1]) IM[k].setColorAt(i * 2 + q, c.set(t[k])); }
 }
 const lado = (p, s) => { p.off = s.c >= 8 ? (Math.random() - .5) * s.w * .7 : p.lado * (s.w / 2 + .75 + Math.random() * .7); };

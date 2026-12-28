@@ -12,7 +12,7 @@ const FACHADA = `
   if(vI.w>.5){ // techo
     vec2 q=vW.xz; float met=vI.w<1.5?1.:0.; float on=sin(dot(q,vec2(cos(se*6.28),sin(se*6.28)))*18.)*.5+.5;
     if(vI.w>2.5) on=sin(u.x*18.)*.5+.5;
-    float f=smoothstep(120.,25.,ds); diffuseColor.rgb*=mix(1.,.82+.3*on,f*(met>.5||vI.w>2.5?1.:.12)); diffuseColor.rgb*=.8+.35*ru(q*.35)*(.6+.4*ru(q*2.)); altoLuz=.08;
+    float f=smoothstep(120.,25.,ds); diffuseColor.rgb*=mix(1.,.82+.3*on,f*(met>.5||vI.w>2.5?1.:.12)); diffuseColor.rgb*=.8+.35*ru(q*.35)*(.6+.4*ru(q*2.)); altoLuz=.08;rug=vI.w>2.5||met>.5?.5:.95;
   } else {
     float pi=3.15; if(T==12.||T==9.)pi=3.6; if(T>=7.&&T<=8.||T==5.||T==10.)pi=4.6; float v=u.y, fl=floor(v/pi), fy=fract(v/pi), fx=fract(u.x), id=az(vec2(floor(u.x)+se*91.,fl+se*37.));
     float aax=fwidth(u.x)*.7+.004, aay=fwidth(v/pi)*.7+.004, lej=smoothstep(.55,.12,max(aax,aay)); bool lisa=u.x<0.;
@@ -32,7 +32,7 @@ const FACHADA = `
     diffuseColor.rgb=mix(base,dentroC,w); diffuseColor.rgb=mix(diffuseColor.rgb,base*.7,marco*.55);
     float pr=T==2.?.4:T==3.?.42:T==4.?.04:T==0.?.45:T==9.||T==12.?.3:.22; bool ab=tienda&&hb>=.45; float enc=step(1.-pr*(1.-smoothstep(.0,1.,0.)),az(vec2(id*77.,se*13.)));
     if(ab)enc=.9; if(tienda&&hb<.45||puerta)enc=0.; brillo+=mix(vec3(1.,.72,.38),vec3(.8,.9,1.),step(.6,fract(id*7.+(T==2.?.5:0.))))*enc*w*uNoche*(.22+.4*id)*(ab?.35+.75*smoothstep(.0,.8,fy)*(.55+.45*step(.3,az(floor(vec2(fx*9.,fy*6.))+floor(u.x)))):.75+.35*fy);
-    altoLuz=smoothstep(11.,1.,v)*.8; if(T==7.||T==8.||T==11.||T==10.||T==5.)brillo+=base*vec3(1.,.8,.5)*uNoche*.32*smoothstep(16.,0.,v);
+    rug=mix(.93,tienda&&hb<.45||puerta?.55:.12,w); altoLuz=smoothstep(11.,1.,v)*.8; if(T==7.||T==8.||T==11.||T==10.||T==5.)brillo+=base*vec3(1.,.8,.5)*uNoche*.32*smoothstep(16.,0.,v);
   }}`;
 export const muros = new Rejilla(25);
 export const listaE = [];
@@ -43,10 +43,10 @@ export function creaEdificios(escena, omite) {
     const [t, hd, n, q] = e, an = e.slice(4).map(r => r.map(v => v / 10)), b = caja2(an[0]), cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2;
     if (omite(cx, cz, n, b)) return;
     let mn = 1e9, mx = -1e9; for (let k = 0; k < an[0].length; k += 2) { const h = altura(an[0][k], an[0][k + 1]); mn = Math.min(mn, h); mx = Math.max(mx, h); }
-    const y0 = (mn + mx) / 2, H = hd / 10, r = azar(i * 7 + 3), ed = { i, t, n, an, b, y0, H, cx, cz }; listaE.push(ed);
+    const y0 = (mn + mx) / 2, H = hd / 10, r = azar(i * 7 + 3), ed = { i, t, n, an, b, y0, H, cx, cz, mano: hd !== M.altoDato[i] }; listaE.push(ed);
     const ks = Math.floor((cx - M.g.x0) / TAM) + ',' + Math.floor((cz - M.g.z0) / TAM); let s = sec.get(ks); if (!s) sec.set(ks, s = { p: [], n: [], c: [], u: [], i: [], I: [] });
     const se = Math.floor(r() * 512) / 512, pon = (x, y, z, nx, ny, nz, c, u, v, k) => { s.p.push(x, y, z); s.n.push(nx, ny, nz); s.c.push(c.r, c.g, c.b); s.u.push(u, v); s.i.push(t, se, H, k); return s.p.length / 3 - 1; };
-    const cp = new THREE.Color(FIJO[t] || (t === 2 && r() < .5 ? '#8d979c' : t === 5 ? (r() < .5 ? '#f1ece0' : '#e6d8b8') : t === 4 ? '#c2c4c0' : PARED[r() * PARED.length | 0])).offsetHSL(0, 0, (r() - .5) * .05);
+    const cp = new THREE.Color(M.tonos?.get(i) || FIJO[t] || (t === 2 && r() < .5 ? '#8d979c' : t === 5 ? (r() < .5 ? '#f1ece0' : '#e6d8b8') : t === 4 ? '#c2c4c0' : PARED[r() * PARED.length | 0])).offsetHSL(0, 0, (r() - .5) * .05);
     const alto = t === 2 || t === 3 || t === 9 || t === 12, ct = new THREE.Color(t === 7 || t === 11 ? '#8e3f2e' : t === 8 ? '#7d8784' : alto || H > 13 ? '#8b8a86' : TECHO[r() * TECHO.length | 0]);
     for (const a of an) for (let k = 0, m = a.length; k < m; k += 2) {
       const ax = a[k], az = a[k + 1], bx = a[(k + 2) % m], bz = a[(k + 3) % m], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;

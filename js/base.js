@@ -1,5 +1,6 @@
 // Estado compartido, utilidades, carga de datos y material común.
 import * as THREE from 'three';
+import { PERFIL } from './perfil.js';
 export const TAM = 250;                       // lado de cada sector del mapa, en metros
 export const M = { listo: false };            // datos del mundo ya cargados
 export const U = {                            // uniformes que comparten todos los materiales
@@ -16,11 +17,12 @@ export async function cargar(avance) {
   const peso = { relieve: 423, horizonte: 50, calles: 448, edificios: 1769, zonas: 213, arboles: 173, postes: 119, rotulos: 93, barrios: 2 };
   const total = Object.values(peso).reduce((a, b) => a + b) * 1024; let leido = 0;
   await Promise.all(n.map(async k => {
-    const r = await fetch(`datos/${k}.json`); if (!r.ok) throw new Error(`No se pudo leer datos/${k}.json (${r.status})`);
+    const r = await fetch(`datos/${k}.json`, { cache: 'no-cache' }); if (!r.ok) throw new Error(`No se pudo leer datos/${k}.json (${r.status})`);
     const lec = r.body.getReader(), partes = [];
     for (;;) { const { done, value } = await lec.read(); if (done) break; partes.push(value); leido += value.length; avance(Math.min(1, leido / total)); }
     M[k] = JSON.parse(await new Blob(partes).text());
   }));
+  M.altoDato = M.edificios.map(e => e[1]);          // alturas tal como vienen, para saber cuáles se corrigen a mano
   const g = M.relieve[0]; M.g = g; M.alt = new Float32Array(g.nx * g.nz);
   for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) M.alt[j * g.nx + i] = M.relieve[j + 1][i] / 10;
   g.x1 = g.x0 + (g.nx - 1) * g.paso; g.z1 = g.z0 + (g.nz - 1) * g.paso;
@@ -78,7 +80,7 @@ float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(az(i)
 `;
 // Material de luz difusa con: color por vértice, brillo propio de noche (aEmi) y alumbrado público horneado.
 export function material({ mapa = null, color = true, emi = false, frag = '', cabeza = '', vert = '', cabV = '', final = '', suelo = false, ...x } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: color, map: mapa, ...x });
+  const m = PERFIL.pbr ? new THREE.MeshStandardMaterial({ vertexColors: color, map: mapa, roughness: 1, metalness: 0, ...x }) : new THREE.MeshLambertMaterial({ vertexColors: color, map: mapa, ...x });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -89,9 +91,10 @@ wp0=instanceMatrix*wp0;
 #endif
 vW=(modelMatrix*wp0).xyz;vEmi=${emi ? 'aEmi' : '0.'};${vert}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW;varying float vEmi;uniform float uNoche,uTiempo,uMojado;uniform sampler2D uLuz;uniform vec4 uCaja;uniform vec3 uCielo;vec3 brillo=vec3(0.);float altoLuz=1.;
+varying vec3 vW;varying float vEmi;uniform float uNoche,uTiempo,uMojado;uniform sampler2D uLuz;uniform vec4 uCaja;uniform vec3 uCielo;vec3 brillo=vec3(0.);float altoLuz=1.,rug=.92;
 ${RUIDO}${cabeza}`).replace('#include <color_fragment>', `#include <color_fragment>
-${frag}`).replace('#include <opaque_fragment>', `
+${frag}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor=clamp(rug*(1.-.35*uMojado),.06,1.);`).replace('#include <opaque_fragment>', `
 {float l=texture2D(uLuz,(vW.xz-uCaja.xy)/uCaja.zw).r;
 outgoingLight+=diffuseColor.rgb*vec3(1.,.74,.42)*l*uNoche*1.9*altoLuz+brillo+diffuseColor.rgb*vEmi*(vEmi>1.?1.:uNoche)*1.6;
 ${final}}

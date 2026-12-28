@@ -6,29 +6,32 @@ import { creaEdificios, edificioEn, choca, actualizaRotulos, listaE } from './ed
 import { ubicaHitos, creaHitos, omite, LUGARES } from './hitos.js';
 import { preparaDemocracia, creaDemocracia, animaDemocracia } from './democracia.js';
 import { preparaCultura, creaCultura } from './cultura.js';
+import { preparaAvenida, creaAvenida, quitaFaroles, visiblesAvenida } from './avenida.js';
 import * as V from './vida.js';
+import { PERFIL, NOMBRES, cambia } from './perfil.js';
 const $ = i => document.getElementById(i), PI = Math.PI, tactil = matchMedia('(pointer:coarse)').matches, q = new URLSearchParams(location.search);
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('sjo') || '{}'); } catch { return {}; } })();
 const G = { plata: guardado.plata || 0, vistos: new Set(guardado.vistos || []), hora: 8.6, lluvia: 0, llueve: false, jugando: false, viajes: guardado.viajes || 0 };
 const guarda = () => { try { localStorage.setItem('sjo', JSON.stringify({ plata: G.plata, vistos: [...G.vistos], viajes: G.viajes })); } catch {} };
-let R, esc, cam, sol, cielo, amb, cieloM, yo, foco, marca, pasajero, gotas;
+let R, esc, cam, sol, cielo, amb, cieloM, yo, foco, marca, pasajero, gotas, efectos = null;
 const J = { x: 0, z: 0, y: 0, vy: 0, a: 0, v: 0, f: 0, auto: null, r: .35, dx: 1, dz: 0 }, C = { yaw: 0, pitch: .24, dist: 5.2, libre: 0, x: 0, y: 0, z: 0, d: 5 };
 const tec = {}, joy = { x: 0, y: 0 }, pedal = { gas: 0, freno: 0 };   // en táctil: palanca = dirección, pedales aparte
 const mios = [];   // vehículos que el jugador dejó estacionados
 
 async function inicia() {
-  R = new THREE.WebGLRenderer({ canvas: $('lienzo'), antialias: !tactil, powerPreference: 'high-performance' });
+  R = new THREE.WebGLRenderer({ canvas: $('lienzo'), antialias: PERFIL.suave && !PERFIL.efectos, powerPreference: 'high-performance' });
   R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
   esc = new THREE.Scene(); esc.fog = new THREE.Fog('#bcd', 300, 16000); cam = new THREE.PerspectiveCamera(62, 1, .4, 60000);
   await cargar(p => { $('barra').style.width = p * 70 + '%'; $('estado').textContent = `Cargando la ciudad: ${Math.round(p * 100)} %`; });
   const paso = async (t, p, f) => { $('estado').textContent = t; $('barra').style.width = p + '%'; await new Promise(r => setTimeout(r, 20)); f(); };
   await document.fonts?.load('700 20px "Barlow Condensed"').catch(() => {});
-  ubicaHitos(); M.pisos = []; preparaDemocracia(); preparaCultura();
+  ubicaHitos(); M.pisos = []; preparaDemocracia(); preparaCultura(); preparaAvenida();
   await paso('Trazando calles y avenidas', 74, () => { creaSuelo(esc, Math.min(8, R.capabilities.getMaxAnisotropy())); creaHorizonte(esc); cielo = creaCielo(esc); });
   await paso('Levantando 18 500 edificios', 82, () => { creaEdificios(esc, omite); creaHitos(esc, listaE); });
-  await paso('Sembrando árboles y tendiendo cables', 91, () => { V.creaArboles(esc); V.creaPostes(esc); V.creaSemaforos(esc); creaDemocracia(esc, listaE); creaCultura(esc, listaE); });
-  await paso('Llenando las calles', 96, () => { V.creaParqueados(esc); V.creaTransito(esc, tactil ? 26 : 48); V.creaGente(esc, tactil ? 34 : 80); });
-  amb = new THREE.HemisphereLight('#cfe4ff', '#8a7f6c', 1.4); esc.add(amb); sol = new THREE.DirectionalLight('#fff2dc', 3); sol.castShadow = true; sol.shadow.mapSize.set(tactil ? 1024 : 2048, tactil ? 1024 : 2048); const s = sol.shadow.camera; s.left = s.bottom = -95; s.right = s.top = 95; s.near = 10; s.far = 700; sol.shadow.bias = -.0006; sol.shadow.normalBias = .12; esc.add(sol, sol.target);
+  await paso('Sembrando árboles y tendiendo cables', 91, () => { if (q.has('medir')) M.listaArboles = M.arboles.map(a => [a[0] / 10, a[1] / 10]); V.creaArboles(esc); quitaFaroles(); V.creaPostes(esc); V.creaSemaforos(esc); creaDemocracia(esc, listaE); creaCultura(esc, listaE); creaAvenida(esc, listaE); });
+  await paso('Llenando las calles', 96, () => { V.creaParqueados(esc); V.creaTransito(esc, PERFIL.autos); V.creaGente(esc, PERFIL.gente); });
+  amb = new THREE.HemisphereLight('#cfe4ff', '#8a7f6c', 1.4); esc.add(amb); sol = new THREE.DirectionalLight('#fff2dc', 3); sol.castShadow = true; sol.shadow.mapSize.set(PERFIL.sombra, PERFIL.sombra); const s = sol.shadow.camera; s.left = s.bottom = -95; s.right = s.top = 95; s.near = 10; s.far = 700; sol.shadow.bias = -.0006; sol.shadow.normalBias = .12; esc.add(sol, sol.target);
+  if (PERFIL.efectos) efectos = (await import('./efectos.js')).creaEfectos(R, esc, cam, cielo);
   foco = new THREE.SpotLight('#fff0cf', 0, 55, .5, .6, 1.1); esc.add(foco, foco.target);
   yo = V.creaPersona(esc, '#c8202a', '#27324a', { mochila: '#23303f' }); V.creaRodaje(esc, V.geoRueda(), material({ emi: true })); V.eventos.bocina = pitoAjeno; creaMarca(); creaLluvia(); creaMapa();
   const p = M.huella('Plaza Juan Mora'), t = M.lugares.find(l => l.t === 'Teatro Nacional'); let x = t.x - 52, z = t.z + 2; if (p) { x = 0; z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } x /= p.length / 2; z /= p.length / 2; }
@@ -36,12 +39,12 @@ async function inicia() {
   const cerca = calleCerca(x, z, s => s.c < 5 && s.L > 25); if (cerca) { const o = enTramo(cerca, cerca.L * .5), a = V.creaAuto(esc, 'taxi', '#c8161d'); a.x = o.x - Math.sin(o.a) * (cerca.w / 2 - 1.1); a.z = o.z + Math.cos(o.a) * (cerca.w / 2 - 1.1); a.a = o.a; V.posa(a); mios.push(a); }
   if (q.has('hora')) G.hora = +q.get('hora'); if (q.has('lluvia')) { G.llueve = true; G.lluvia = 1; } if (q.has('en')) { const [a, b, c] = q.get('en').split(',').map(Number); poneJugador(a, b, c || 0); }
   V.mueveTransito(.016, J.x, J.z, 0, [], true); V.mueveGente(.016, J.x, J.z, J, true); clima(0, true); tam(); controles(); listaLugares(); for (let i = 0; i < 12; i++) actualizaSuelo(J.x, J.z, maxT());
-  $('barra').style.width = '100%'; $('estado').textContent = ''; $('entrar').hidden = false; $('carga').hidden = true; $('entrar').focus(); window.sjo = { G, J, C, M, V, R, cam, esc, entrar, poneJugador, cuadro, U, teclas: tec, usar, mapa, get ruta() { return ruta; }, carrera: () => carrera }; if (!q.has('quieto')) R.setAnimationLoop(t => cuadro(t));
+  $('barra').style.width = '100%'; $('estado').textContent = ''; $('entrar').hidden = false; $('carga').hidden = true; $('entrar').focus(); window.sjo = { carga: performance.now(), arboles: M.listaArboles, yo, perfil: PERFIL, efectos, fija: null, G, J, C, M, V, R, cam, esc, entrar, poneJugador, cuadro, U, teclas: tec, usar, mapa, get ruta() { return ruta; }, carrera: () => carrera }; if (q.has('medir')) window.sjo.medir = (await import('./medir.js')).instala(window.sjo); if (!q.has('quieto')) R.setAnimationLoop(t => cuadro(t));
 }
-const maxT = () => tactil ? 1024 : 2048;
+const maxT = () => PERFIL.textura;
 function poneJugador(x, z, a = 0) { if (J.auto) baja(); J.x = x; J.z = z; J.a = a; J.v = 0; J.vy = 0; const p = { x, z }; let e; for (let r = 1; r < 90 && (e = edificioEn(p.x, p.z)); r += 1) { p.x = x + Math.cos(r * 2.4) * r; p.z = z + Math.sin(r * 2.4) * r; } J.x = p.x; J.z = p.z; J.y = altura(J.x, J.z); C.yaw = a; C.x = J.x; C.z = J.z; C.y = J.y + 1.5; }
 function calleCerca(x, z, f = s => s.c < 9) { let m = 1e9, r = null; for (const s of M.rc.cerca(x, z, 70)) if (f(s)) { const d = V.cercaTramo(s, x, z) - s.w / 2; if (d < m) { m = d; r = s; } } return r; }
-function tam() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, tactil ? 1.5 : 2) * G.esc); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 74 : 62; cam.updateProjectionMatrix(); } G.esc = 1;
+function tam() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, PERFIL.pixel) * G.esc); R.setSize(w, h, false); efectos?.tam(); cam.aspect = w / h; cam.fov = w < h ? 74 : 62; cam.updateProjectionMatrix(); } G.esc = 1;
 
 // ---------- reloj, sol y clima
 const col = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
@@ -51,11 +54,11 @@ function clima(dt, ya) {
   G.lluvia += ((G.llueve ? 1 : 0) - G.lluvia) * Math.min(1, dt * .25); const l = G.lluvia; U.uNoche.value = noche; U.uMojado.value = ya ? l : Math.max(l, U.uMojado.value - dt * .012);
   const az = (h - 5.7) / 12 * PI, dir = new THREE.Vector3(Math.cos(az), Math.max(.13, Math.abs(el)), .38).normalize(); if (noche > .5) dir.set(-.4, .8, .35).normalize();
   const px = 95 * 2 / 2048 * 4, tx = Math.round(J.x / px) * px, tz = Math.round(J.z / px) * px; sol.target.position.set(tx, J.y, tz); sol.position.copy(sol.target.position).addScaledVector(dir, 330);
-  sol.color.copy(col('#fff3df', '#ffb06a', alba)); sol.intensity = mez(mez(3.3, .6, noche), .5, l * .85 * (1 - noche)); if (noche > .5) sol.color.set('#8fa6d6'); amb.intensity = mez(mez(1.7, .95, noche), 1.35, l * (1 - noche)); amb.color.copy(col('#cfe2fb', '#6d7fb0', noche)); amb.groundColor.copy(col('#94866f', '#2a2a33', noche));
+  sol.color.copy(col('#fff3df', '#ffb06a', alba)); sol.intensity = mez(mez(3.3, .6, noche), .5, l * .85 * (1 - noche)); if (noche > .5) sol.color.set('#8fa6d6'); amb.intensity = mez(mez(1.7, .95, noche), 1.35, l * (1 - noche)); amb.color.copy(col('#cfe2fb', '#6d7fb0', noche)); if (PERFIL.pbr) { amb.intensity *= .62; esc.environmentIntensity = mez(.36, .5, noche); } amb.groundColor.copy(col('#94866f', '#2a2a33', noche));
   const u = cielo.material.uniforms, alto = col(col('#2f6fc4', '#43598f', alba), '#070b18', noche), bajo = col(col('#bcd8ee', '#f3b987', alba), '#1c2136', noche); alto.lerp(col('#7c8790', '#0a0d14', noche), l); bajo.lerp(col('#a9b1b5', '#161a22', noche), l); u.uAlto.value.copy(alto); u.uBajo.value.copy(bajo); u.uSol.value.set(Math.cos(az), el, .38).normalize(); u.uNubes.value = mez(.44, .95, l); U.uCielo.value.copy(bajo).lerp(alto, .35);
   esc.fog.color.copy(bajo); esc.fog.near = mez(500, 30, l); esc.fog.far = mez(21000, 1500, l); G.noche = noche;
 }
-function creaLluvia() { const n = tactil ? 1100 : 2600, p = new Float32Array(n * 6), g = new THREE.BufferGeometry(); gotas = { p, v: Array.from({ length: n }, () => [Math.random() * 36 - 18, Math.random() * 20, Math.random() * 36 - 18]) }; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); gotas.m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#c9d6e0', transparent: true, opacity: .35 })); gotas.m.frustumCulled = false; esc.add(gotas.m); }
+function creaLluvia() { const n = PERFIL.gotas, p = new Float32Array(n * 6), g = new THREE.BufferGeometry(); gotas = { p, v: Array.from({ length: n }, () => [Math.random() * 36 - 18, Math.random() * 20, Math.random() * 36 - 18]) }; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); gotas.m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#c9d6e0', transparent: true, opacity: .35 })); gotas.m.frustumCulled = false; esc.add(gotas.m); }
 function llueve(dt) { gotas.m.visible = G.lluvia > .05; if (!gotas.m.visible) return; gotas.m.material.opacity = G.lluvia * .34; gotas.m.position.copy(cam.position); const p = gotas.p; gotas.v.forEach((g, i) => { g[1] -= 17 * dt; if (g[1] < -8) g[1] += 20; const k = i * 6; p[k] = p[k + 3] = g[0]; p[k + 1] = g[1]; p[k + 4] = g[1] + .55; p[k + 2] = g[2]; p[k + 5] = g[2]; p[k + 3] += .05; }); gotas.m.geometry.attributes.position.needsUpdate = true; }
 
 // ---------- controles
@@ -70,6 +73,7 @@ function controles() {
   $('bUsar').onclick = usar; $('bMapa').onclick = () => mapa(); $('bBocina').onclick = bocina; const pisa = (b, si) => { b.onpointerdown = e => { try { b.setPointerCapture(e.pointerId); } catch {} si(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => si(false); b.oncontextmenu = e => e.preventDefault(); }; pisa($('bFreno'), v => { pedal.freno = v && J.auto ? 1 : 0; tec.Space = v && !J.auto; }); pisa($('bGas'), v => pedal.gas = v ? 1 : 0); $('cierraMapa').onclick = () => mapa(false); $('entrar').onclick = entrar; $('mini').onclick = () => mapa(); if (tactil) document.body.classList.add('tactil'); $('seguir').onclick = () => pausa(false);
 }
 function entrar() { G.jugando = true; $('inicio').hidden = true; $('hud').hidden = false; C.yaw = J.a; C.pitch = .16; sonido(); aviso(tactil ? 'Hay un taxi rojo cerca. Acérquese y toque Subir.' : 'Hay un taxi rojo cerca. Acérquese y presione E.', 6); $('lienzo').focus?.(); }
+for (const b of document.querySelectorAll('#graficos button')) { b.classList.toggle('va', b.dataset.g === PERFIL.nombre); b.onclick = () => { if (b.dataset.g !== PERFIL.nombre && NOMBRES.includes(b.dataset.g)) cambia(b.dataset.g, J.x, J.z, C.yaw, G.hora); }; }
 function pausa(v = !G.pausa) { G.pausa = v; $('pausa').hidden = !v; if (v) document.exitPointerLock?.(); else $('lienzo').focus?.(); }
 
 // ---------- subir, bajar y manejar
@@ -119,7 +123,7 @@ function camina(dt) {
   const s = altura(J.x, J.z); if (tec.Space && J.y <= s + .02) J.vy = 4.8; J.vy -= 13 * dt; J.y += J.vy * dt; if (J.y < s) { J.y = s; J.vy = 0; } else if (J.vy <= 0 && J.y - s < .25) J.y = s; J.f += dt * PI * J.v / (.45 + .25 * J.v); const aire = J.y > s + .05; J.ys = aire || !(Math.abs(J.ys - J.y) < 1.2) ? J.y : J.ys + (J.y - J.ys) * (1 - Math.exp(-dt * 15)); J.quieto = J.v < .1 ? (J.quieto || 0) + dt : 0;
   yo.g.position.set(J.x, J.ys, J.z); yo.g.rotation.set(0, -J.a, 0, 'YXZ'); yo.anda(J.f, J.v, aire, J.quieto > 9 ? 1 : 0);
 }
-function camara(dt, t) {
+function camara(dt, t) { const f = window.sjo?.fija; if (f) { cam.position.set(f.x, f.y, f.z); cam.lookAt(f.x + Math.cos(f.a), f.y + f.inc, f.z + Math.sin(f.a)); yo.g.visible = false; return; }
   if (!G.jugando) { const l = M.lugares[0], a = t * .00004 + 2.75; cam.position.set(l.x + Math.cos(a) * 92, altura(l.x, l.z) + 34, l.z + Math.sin(a) * 92); cam.lookAt(l.x, altura(l.x, l.z) + 9, l.z); return; }
   C.libre -= dt; const a = J.auto, v = vel(); if (a && C.libre < 0 && (tactil || Math.abs(v) > 1.5)) { C.yaw += giro(C.yaw, a.a) * (1 - Math.exp(-dt * (tactil ? 5 : 2.6))); C.pitch += (.2 - C.pitch) * (1 - Math.exp(-dt * 2)); }
   const alto = a ? (a.L > 6 ? 2.8 : 1.35) : 1.55, k = 1 - Math.exp(-dt * 22); C.x += (J.x - C.x) * (a ? 1 : k); C.z += (J.z - C.z) * (a ? 1 : k); C.y += (J.y + alto - C.y) * (1 - Math.exp(-dt * 12)); const quiero = C.dist * (a ? 1 + Math.abs(v) * .006 : 1), cp = Math.cos(C.pitch), dx = -Math.cos(C.yaw) * cp, dy = Math.sin(C.pitch), dz = -Math.sin(C.yaw) * cp; let d = quiero;
@@ -129,7 +133,7 @@ function camara(dt, t) {
 
 // ---------- mapa, ruta y ubicación
 let plano, EP = .5, ruta = null, destino = null, mc;
-function creaMapa() { const g = M.g; EP = tactil ? .36 : .5; plano = document.createElement('canvas'); plano.width = (g.x1 - g.x0) * EP; plano.height = (g.z1 - g.z0) * EP; const c = plano.getContext('2d'); pinta(c, g.x0, g.z0, g.x1 - g.x0, g.z1 - g.z0, EP, M.calles, M.zonas, true); c.setTransform(EP, 0, 0, EP, -g.x0 * EP, -g.z0 * EP); c.fillStyle = '#b9b1a2'; for (const e of listaE) { c.beginPath(); const p = e.an[0]; c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.fill(); } c.fillStyle = '#7a2a20'; for (const l of M.lugares) { const h = M.huella(l.k); if (l.r < 90 && listaE.some(e => e.n === l.k)) { c.beginPath(); for (let i = 0; i < h.length; i += 2) c.lineTo(h[i], h[i + 1]); c.fill(); } } mc = $('mini').getContext('2d'); }
+function creaMapa() { const g = M.g; EP = PERFIL.plano; plano = document.createElement('canvas'); plano.width = (g.x1 - g.x0) * EP; plano.height = (g.z1 - g.z0) * EP; const c = plano.getContext('2d'); pinta(c, g.x0, g.z0, g.x1 - g.x0, g.z1 - g.z0, EP, M.calles, M.zonas, true); c.setTransform(EP, 0, 0, EP, -g.x0 * EP, -g.z0 * EP); c.fillStyle = '#b9b1a2'; for (const e of listaE) { c.beginPath(); const p = e.an[0]; c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.fill(); } c.fillStyle = '#7a2a20'; for (const l of M.lugares) { const h = M.huella(l.k); if (l.r < 90 && listaE.some(e => e.n === l.k)) { c.beginPath(); for (let i = 0; i < h.length; i += 2) c.lineTo(h[i], h[i + 1]); c.fill(); } } mc = $('mini').getContext('2d'); }
 function nodoCerca(x, z) { let m = 1e9, r = -1; for (const s of M.rc.cerca(x, z, 160)) if (s.c < 7) for (const n of [s.a, s.b]) { const d = Math.hypot(M.nodos[n * 2] - x, M.nodos[n * 2 + 1] - z); if (d < m) { m = d; r = n; } } return r; }
 function trazaRuta(x, z) {   // A* sobre la red vial real, respetando sentidos
   const a = nodoCerca(J.x, J.z), b = nodoCerca(x, z); if (a < 0 || b < 0) return null; const N = M.nodos, h = n => Math.hypot(N[n * 2] - N[b * 2], N[n * 2 + 1] - N[b * 2 + 1]), g = new Map([[a, 0]]), de = new Map(), H = [[h(a), a]], ya = new Set(); const mete = e => { let i = H.push(e) - 1; while (i) { const p = i - 1 >> 1; if (H[p][0] <= H[i][0]) break;[H[p], H[i]] = [H[i], H[p]]; i = p; } }, saca = () => { const r = H[0], u = H.pop(); if (H.length) { H[0] = u; let i = 0; for (;;) { let k = i * 2 + 1; if (k >= H.length) break; if (k + 1 < H.length && H[k + 1][0] < H[k][0]) k++; if (H[i][0] <= H[k][0]) break;[H[i], H[k]] = [H[k], H[i]]; i = k; } } return r; };
@@ -189,9 +193,9 @@ function cuadro(t) {
   if (!para) {
     U.uTiempo.value += dt; if (G.jugando) { if (J.auto) maneja(dt); else camina(dt); llevaCarrera(dt); } clima(G.jugando ? dt : 0, !G.jugando); const c = Math.cos(J.a), s = Math.sin(J.a), v = vel(); J.dx = c * Math.sign(v || 1); J.dz = s * Math.sign(v || 1); const ob = { x: J.x, z: J.z, r: J.auto ? 1.1 : .5, v: Math.abs(v), dx: J.dx, dz: J.dz }, cir = (o, vx, vz) => (o.L > 6 ? [-.4, -.13, .13, .4] : [-.3, 0, .3]).map(k => ({ x: o.x + Math.cos(o.a) * o.L * k, z: o.z + Math.sin(o.a) * o.L * k, r: o.W / 2, vx, vz })); for (const m of mios) if (m.lib > 0) { V.derrapa(m, dt); if (m.lib <= 0) m.v = m.vx = m.vz = 0; V.posa(m); }
     V.mueveTransito(dt, J.x, J.z, C.yaw, [...(J.auto ? cir(J.auto, J.auto.vx, J.auto.vz) : [{ ...ob, r: .5, vx: c * v, vz: s * v }]), ...mios.flatMap(m => cir(m, 0, 0))]); V.luzSemaforos(); V.animaRodaje(dt, J.auto ? [...mios, J.auto] : mios); if (pasajero.g.visible) { pasajero.g.rotation.y = -Math.atan2(J.z - pasajero.g.position.z, J.x - pasajero.g.position.x); pasajero.anda(0, 0, false, 2); } V.mueveGente(dt, J.x, J.z, ob); camara(dt, t); const a = J.auto; foco.intensity = a ? G.noche * 420 : 0; if (a) { foco.position.set(a.x + c * a.L * .5, J.y + 1, a.z + s * a.L * .5); foco.target.position.set(a.x + c * 22, altura(a.x + c * 22, a.z + s * 22) + .1, a.z + s * 22); }
-    llueve(dt); animaDemocracia(U.uTiempo.value); cielo.position.copy(cam.position); V.visibles(cam.position.x, cam.position.z, tactil ? 800 : 1500); actualizaSuelo(J.x, J.z, maxT()); actualizaRotulos(esc, J.x, J.z); if (G.jugando) { if (n % 2) mini(); if (n % 6 === 0) tablero(dt * 6); } suena();
+    llueve(dt); animaDemocracia(U.uTiempo.value); cielo.position.copy(cam.position); V.visibles(cam.position.x, cam.position.z, PERFIL.lejos); visiblesAvenida(cam.position.x, cam.position.z); actualizaSuelo(J.x, J.z, maxT()); actualizaRotulos(esc, J.x, J.z); if (G.jugando) { if (n % 2) mini(); if (n % 6 === 0) tablero(dt * 6); } suena();
     if (real < .5) { tL += real; if (++nL === 90) { const fps = nL / tL; if (fps < 32 && G.esc > .55) { G.esc *= .82; tam(); } else if (fps > 57 && G.esc < 1) { G.esc = Math.min(1, G.esc * 1.1); tam(); } tL = nL = 0; } }
   }
-  R.render(esc, cam);
+  if (efectos) { efectos.entorno(G.hora, G.lluvia, G.noche); efectos.dibuja(); } else R.render(esc, cam);
 }
 inicia().catch(e => { console.error(e); $('estado').textContent = 'No se pudo iniciar: ' + e.message + '. Hace falta un navegador con WebGL 2.'; });
